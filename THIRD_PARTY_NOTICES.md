@@ -26,3 +26,9 @@ NEU 表面缺陷数据库官方页面：https://faculty.neu.edu.cn/songkechen/zh
 默认模型已升级为原100轮云端实验baseline权重导出的 `models/neu_det_yolo11n_100.onnx`，其来源和哈希另存 `MODEL_SOURCE_100.json`。旧50轮模型保留以便追溯，不改写历史任务。升级并不改变对上游代码及数据权利的说明。
 
 模型架构和原训练依赖来自第三方，不声明为用户原创算法。使用ONNX运行并不自动消除上游许可义务；公开分发、部署和申报前，仍应结合具体代码、模型与数据条款确认授权范围及学校要求。对新写应用功能与第三方依赖边界如实说明。
+
+## Three.js
+
+The workshop uses Three.js 0.180.0, distributed under the MIT license.
+The unmodified WebGL modules and license are bundled in static/vendor/three.
+Upstream: https://github.com/mrdoob/three.js/tree/r180

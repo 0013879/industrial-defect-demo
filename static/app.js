@@ -42,7 +42,16 @@ async function perform(action, message, {scan = false} = {}) {
 }
 
 function navigate(page) {
-  if (!titles[page]) page = 'overview';
+  const workshop = !page || page === 'workshop' || page === 'stations';
+  const entry = $('#workshop');
+  entry.hidden = !workshop;
+  document.body.classList.toggle('in-workshop', workshop);
+  entry.dispatchEvent(new CustomEvent('workshop-route', {detail: {active: workshop, stations: page === 'stations'}}));
+  if (workshop) {
+    window.scrollTo({top: 0, behavior: 'instant'});
+    return;
+  }
+  if (!Object.hasOwn(titles, page)) page = 'overview';
   document.querySelectorAll('.page').forEach(node => node.hidden = node.id !== `page-${page}`);
   document.querySelectorAll('.nav-item').forEach(node => {
     const active = node.dataset.page === page;
