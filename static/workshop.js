@@ -15,12 +15,15 @@
   let hovered;
   let previewId;
   let previewTimer;
+  let previewOrigin;
   const preview = document.getElementById('station-preview');
   const pointerHover = matchMedia('(hover:hover) and (pointer:fine)');
 
   function clearPreview() {
     clearTimeout(previewTimer);
+    links.find(link => link.dataset.station === previewId)?.classList.remove('is-preview-target');
     previewId = null;
+    previewOrigin = null;
     entry.classList.remove('is-previewing');
   }
 
@@ -29,7 +32,9 @@
     if (!inStations || !view || !motionEnabled() || !pointerHover.matches || entry.clientWidth < 680) return;
     previewTimer = setTimeout(() => {
       if (outgoing || !link.matches(':hover')) return;
+      previewOrigin = link.getBoundingClientRect();
       previewId = link.dataset.station;
+      link.classList.add('is-preview-target');
       preview.querySelector('strong').textContent = link.querySelector('strong').textContent;
       preview.querySelector('span').textContent = link.querySelector('small').textContent;
       entry.classList.add('is-previewing');
@@ -38,6 +43,11 @@
   let inStations = location.hash === '#stations';
   let pointerX = 0;
   let pointerY = 0;
+
+  function atPreviewOrigin(event) {
+    return previewOrigin && event.clientX >= previewOrigin.left && event.clientX <= previewOrigin.right &&
+      event.clientY >= previewOrigin.top && event.clientY <= previewOrigin.bottom;
+  }
 
   function motionEnabled() { return !paused && !reduced.matches; }
 
@@ -120,6 +130,8 @@
     pointerY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
     turnTitle();
     const station = event.target.closest('[data-station]');
+    if (previewId && (station?.dataset.station === previewId || atPreviewOrigin(event))) return;
+    if (previewId) clearPreview();
     if (station) hovered = station.dataset.station;
     else view?.point(event.clientX, event.clientY);
   });
@@ -127,11 +139,14 @@
     pointerX = pointerY = 0;
     turnTitle();
     hovered = null;
+    clearPreview();
     entry.classList.remove('has-device-hover');
   });
   entry.addEventListener('click', event => {
     const link = event.target.closest('[data-station]');
-    if (link) {
+    if (!link && previewId && atPreviewOrigin(event)) {
+      travel(previewId);
+    } else if (link) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       travel(link.dataset.station);
@@ -142,7 +157,7 @@
   });
   for (const link of links) {
     link.addEventListener('pointerenter', () => schedulePreview(link));
-    link.addEventListener('pointerleave', clearPreview);
+    link.addEventListener('pointerleave', () => { if (!previewId) clearPreview(); });
     link.addEventListener('focus', () => { hovered = link.dataset.station; view?.update(); });
     link.addEventListener('blur', () => { hovered = null; view?.update(); });
   }
@@ -278,7 +293,7 @@
 
     function projectStations() {
       const width = canvasHost.clientWidth, height = canvasHost.clientHeight;
-      if (!inStations || width < 680 || !height || previewId || outgoing) return;
+      if (!inStations || width < 680 || !height || outgoing) return;
       camera.updateMatrixWorld();
       for (const link of links) {
         const id = link.dataset.station;
@@ -347,7 +362,7 @@
         sheet.position.x = -3.15 + ((now/4300)%1)*6.3;
         beam.material.opacity=.17+(Math.sin(now/370)+1)*.065;
       }
-      for (const [id,{indicator}] of targets) indicator.color.setHex(id===(outgoing?.id??hovered)?0x9affea:0x457480);
+      for (const [id,{indicator}] of targets) indicator.color.setHex(id===(outgoing?.id??previewId??hovered)?0x9affea:0x457480);
       renderer.render(scene,camera);
       if (animate) frame=requestAnimationFrame(render);
     }

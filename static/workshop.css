@@ -542,3 +542,17 @@ body.in-workshop { background: #081321; }
   .workspace #page-overview :is(.panel,.metric):hover, .workspace #page-history > .panel:hover,
   .app-masthead .nav-item:hover { transform: none; }
 }
+
+.station-preview {
+  top: 50%; bottom: auto; z-index: 7;
+  transform: translate(-50%,calc(-50% + 18px)) scale(.92);
+}
+.is-previewing .station-preview { transform: translate(-50%,-50%) scale(1); }
+.workshop.is-previewing .workshop-ports a:not(.is-preview-target) { opacity: .22; }
+.workshop.is-previewing .workshop-ports a.is-preview-target { opacity: 1; }
+.workshop.is-previewing .workshop-ports a.is-preview-target small { visibility: hidden; }
+@media(min-width:680px) and (prefers-reduced-motion:no-preference) {
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports .is-preview-target {
+    transform: translate(-50%,calc(-100% - 15px)) scale(1.17);
+  }
+}
