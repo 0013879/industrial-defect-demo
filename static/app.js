@@ -86,6 +86,11 @@ async function refresh() {
   $('#guide-model-status').textContent = model.ready ? (local ? '已就绪 · 本机 CPU 推理' : '已就绪 · 服务器 CPU 推理') : '不可用，请检查模型配置';
   $('#guide-model-status').classList.toggle('success-text', model.ready);
   $('#class-chips').innerHTML = state.health.classes.map(item => `<span>${escapeHTML(item.name)}</span>`).join('');
+  const categoryControl = $('#history-category');
+  const category = categoryControl.value;
+  categoryControl.innerHTML = '<option value="all">全部缺陷类别</option>' + state.health.classes.map(item =>
+    `<option value="${item.id}">${escapeHTML(item.name)}</option>`).join('');
+  categoryControl.value = category;
   $('#guide-classes').innerHTML = state.health.classes.map(item => `<div class="class-detail"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.key)}</span></div>`).join('');
   renderAnalysis(); renderHistory(); updateDetectButton();
 }
@@ -123,10 +128,10 @@ async function runDemo() {
   }, '正在加载人工标注样例并保存演示记录…');
 }
 
-async function openTask(id, review = "all") {
+async function openTask(id, review = 'all', category = 'all') {
   try {
     state.task = await api(`/api/tasks/${id}`);
-    state.resultIndex = review === 'all' ? 0 : Math.max(0, HistoryFilters.firstReviewMatch(state.task, review));
+    state.resultIndex = Math.max(0, HistoryFilters.firstReviewMatch(state.task, review, category));
     renderResult(); navigate('detection');
     $('#notice').hidden = true;
   } catch (error) { notify(error.message, true); }
@@ -145,7 +150,7 @@ function renderAnalysis() {
   const counts = state.health.classes.map(item => ({ ...item, count: boxes.filter(box => box.class_id === item.id).length }));
   $('#analysis-metrics').innerHTML = metric('任务数量', tasks.length, sourceName(mode), 'grid') + metric('成功处理图片', results.length, '按任务累计，同图可重复处理', 'scan') + metric(mode === 'annotation_demo' ? '人工标注框' : '缺陷框数量', boxes.length, '每个框计为一处缺陷', 'chart') + metric('涉及缺陷类别', counts.filter(item => item.count).length, '当前支持六类钢材表面缺陷', 'book');
   const max = Math.max(1, ...counts.map(item => item.count));
-  $('#class-chart').innerHTML = counts.map(item => `<div class="chart-row"><span>${escapeHTML(item.name)}</span><div class="chart-track" role="img" aria-label="${escapeHTML(item.name)} ${item.count} 个框"><div class="chart-fill" style="width:${item.count / max * 100}%"></div></div><span class="chart-value">${item.count}</span></div>`).join('') + (!boxes.length ? '<p class="small-note">当前来源暂无缺陷数据。标注样例请切换统计来源查看。</p>' : '');
+  $('#class-chart').innerHTML = counts.map(item => `<button type="button" class="chart-row category-drilldown" data-history-category="${item.id}" ${item.count ? "" : "disabled"} aria-label="查看${escapeHTML(item.name)}任务，${item.count} 个框"><span>${escapeHTML(item.name)}</span><span class="chart-track"><span class="chart-fill" style="width:${item.count / max * 100}%"></span></span><span class="chart-value">${item.count}</span></button>`).join('') + (!boxes.length ? '<p class="small-note">当前来源暂无缺陷数据。标注样例请切换统计来源查看。</p>' : '');
   $('#analysis-context').textContent = `当前来源：${sourceName(mode)}。${mode === 'annotation_demo' ? '这些是人工标注统计，不是模型评测结果。' : '这些是检测数量统计，不是准确率或召回率评测。'}`;
 }
 
@@ -155,6 +160,7 @@ function renderHistory() {
     mode: $('#history-mode').value,
     status: $('#history-status').value,
     review: $('#history-review').value,
+    category: $('#history-category').value,
     from: $('#history-from').value,
     to: $('#history-to').value,
   };
@@ -171,10 +177,12 @@ function renderHistory() {
     : '<div class="empty"><h3>没有符合条件的任务</h3><p>可以调整筛选条件或清空筛选。</p></div>';
 }
 
-function resetHistory(review = 'all') {
+function resetHistory(review = 'all', mode = 'all', category = 'all') {
   for (const id of ['history-search', 'history-from', 'history-to']) $(`#${id}`).value = '';
   for (const id of ['history-mode', 'history-status']) $(`#${id}`).value = 'all';
   $('#history-review').value = review;
+  $('#history-mode').value = mode;
+  $('#history-category').value = category;
   renderHistory();
 }
 
@@ -182,7 +190,26 @@ document.addEventListener('click', event => {
   const nav = event.target.closest('[data-page],[data-go]');
   if (nav) navigate(nav.dataset.page || nav.dataset.go);
   const task = event.target.closest('[data-open-task]');
-  if (task) openTask(task.dataset.openTask, task.closest('#history-tasks') ? $('#history-review').value : 'all');
+  if (task) {
+    const fromHistory = task.closest('#history-tasks');
+    openTask(task.dataset.openTask, fromHistory ? $('#history-review').value : 'all',
+      fromHistory ? $('#history-category').value : 'all');
+  }
+  const category = event.target.closest('[data-history-category]');
+  if (category) {
+    resetHistory('all', $('#analysis-mode').value, category.dataset.historyCategory);
+    navigate('history');
+    $('#history-category').focus();
+  }
+  const step = event.target.closest('[data-guide-step]');
+  if (step) {
+    for (const control of document.querySelectorAll('[data-guide-step]')) {
+      const active = control === step;
+      control.setAttribute('aria-pressed', active);
+      document.getElementById(control.getAttribute('aria-controls')).hidden = !active;
+    }
+    $('#guide-demo-scene').dataset.step = step.dataset.guideStep;
+  }
   const thumbnail = event.target.closest('[data-result-index]');
   if (thumbnail) { state.resultIndex = Number(thumbnail.dataset.resultIndex); renderResult(); }
 });
@@ -215,7 +242,7 @@ $('#load-sample-images').addEventListener('click', () => perform(async () => {
 $('#threshold').addEventListener('input', event => $('#threshold-value').textContent = Number(event.target.value).toFixed(2));
 $('#analysis-mode').addEventListener('change', renderAnalysis);
 $('#history-search').addEventListener('input', renderHistory);
-for (const id of ['history-mode', 'history-status', 'history-review', 'history-from', 'history-to']) {
+for (const id of ['history-mode', 'history-status', 'history-review', 'history-from', 'history-to', 'history-category']) {
   $(`#${id}`).addEventListener('change', renderHistory);
 }
 $('#history-needs-review').addEventListener('click', () => resetHistory('needs_review'));

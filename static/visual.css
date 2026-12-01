@@ -42,3 +42,98 @@ body{background-color:#f1f5fa;background-image:radial-gradient(ellipse at 90% 8%
   width: 16px;
   background: repeating-linear-gradient(90deg, #a4bcca 0 1px, #374a61 2px 4px);
 }
+
+/* Layer the analysis controls and archive without distorting data marks. */
+#page-analysis .metric,
+#page-analysis .analysis-grid > .panel,
+#page-history > .panel {
+  box-shadow: inset 0 1px 0 #fff, 0 12px 24px -18px #1a385d91;
+}
+#page-analysis .metric { border-top: 2px solid #aac8ef; }
+#page-history .history-toolbar,
+#page-history .archive-filters {
+  padding: 16px;
+  background: linear-gradient(145deg, #f5f8ff, #eaf1fb);
+  border: 1px solid #d7e3f3;
+}
+#page-history .history-toolbar { border-radius: 12px 12px 0 0; }
+#page-history .archive-filters { border-radius: 0 0 12px 12px; border-top: 0; }
+.category-drilldown {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+}
+.category-drilldown:not(:disabled):hover,
+.category-drilldown:focus-visible { background: #edf4ff; border-color: #afc8ef; }
+.category-drilldown:disabled { cursor: default; }
+.category-drilldown .chart-fill {
+  display: block;
+  background: linear-gradient(#74b5fb, #3474d7);
+  box-shadow: inset 0 1px 0 #ffffff5c;
+}
+.guide-demo {
+  margin-bottom: 20px;
+  color: #f3f8ff;
+  background: radial-gradient(ellipse at 75% 55%, #286580, #142e4a 55%, #102238);
+}
+.guide-step-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.guide-step-controls [aria-pressed="true"] {
+  color: #fff;
+  border-color: #6e9cf0;
+  background: #295cb7;
+  box-shadow: 0 4px 0 #19376e;
+}
+.guide-demo-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.guide-step-panel p { color: #b9d1eb; line-height: 1.8; margin: 12px 0 18px; }
+.guide-demo-scene { position: relative; min-height: 218px; perspective: 720px; overflow: hidden; }
+.guide-demo-rig {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: min(58%, 248px);
+  aspect-ratio: 1.45;
+  transform-style: preserve-3d;
+  transform: translate(-50%, -50%) rotateX(37deg) rotateZ(-16deg);
+  transition: transform .38s ease;
+}
+.guide-demo-plate {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid #cadfff;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #a8d6ff42, transparent), url('/assets/inspection-surface.jpg') center / 100% 100%;
+  box-shadow: 0 8px 0 #4a667a, 0 17px 0 #1a334d, 0 26px 25px #020b18;
+}
+.guide-demo-box { position: absolute; left: 12.5%; top: 5.5%; width: 9%; height: 80%; border: 2px solid #79f7de; }
+.guide-demo-scan { position: absolute; inset: 0 0 auto; height: 3px; background: #affff4; box-shadow: 0 0 15px 3px #63ffe2; }
+.guide-demo-tag {
+  position: absolute;
+  right: 6%;
+  bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #adcfff65;
+  border-radius: 8px;
+  background: #183856;
+  box-shadow: 0 6px 16px #020e27a6;
+  font-size: 12px;
+}
+.guide-demo-scan, .guide-demo-box, .guide-demo-tag { display: none; }
+[data-step="import"] .guide-import-tag,
+[data-step="detect"] :is(.guide-demo-scan, .guide-demo-box, .guide-detect-tag),
+[data-step="review"] :is(.guide-demo-box, .guide-review-tag) { display: block; }
+[data-step="detect"] .guide-demo-rig { transform: translate(-50%, -50%) rotateX(23deg) rotateZ(-9deg); }
+[data-step="review"] .guide-demo-rig { transform: translate(-53%, -50%) rotateX(34deg) rotateZ(-18deg); }
+[data-step="detect"] .guide-demo-scan { animation: guide-scan 1.25s ease-out both; }
+[data-step="review"] .guide-review-tag { animation: guide-card-in .3s ease-out both; }
+@keyframes guide-scan { from { top: 0; } to { top: 94%; } }
+@keyframes guide-card-in { from { opacity: 0; transform: translateY(10px); } }
+.motion-off .guide-demo :is(.guide-demo-scan, .guide-review-tag) { animation: none; }
+.motion-off .guide-demo-rig { transition: none; }
+@media (max-width: 680px) {
+  .guide-demo-layout { grid-template-columns: minmax(0, 1fr); }
+  .guide-demo-scene { min-height: 200px; }
+}
