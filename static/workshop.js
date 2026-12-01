@@ -8,18 +8,16 @@
   const label = document.getElementById('station-space-label');
   const links = [...stations.querySelectorAll('[data-station]')];
   const pointerHover = matchMedia('(hover:hover) and (pointer:fine)');
-  let view, loading, outgoing, hovered, focused;
+  let view, loading, hovered, focused;
   let inStations = ['#stations', '#workshop'].includes(location.hash);
   let pointerX = 0;
   let pointerY = 0;
-  let dismissLabel;
 
   function motionEnabled() { return window.InspectionMotion.enabled(); }
 
   function selectStation(id) {
-    clearTimeout(dismissLabel);
     hovered = id;
-    const active = focused ?? hovered;
+    const active = hovered ?? focused;
     for (const link of links) link.classList.toggle('is-device-active', link.dataset.station === active);
     if (!active) label.hidden = true;
     view?.invalidate();
@@ -33,20 +31,16 @@
   }
 
   function syncMotion() {
-    if (!motionEnabled() && outgoing) finishTravel();
     turnTitle();
     view?.update();
   }
 
   function syncRoute() {
-    outgoing = null;
     focused = null;
     selectStation(null);
-    entry.classList.remove('is-travelling', 'has-device-hover');
     entry.classList.toggle('is-stations', inStations);
     stations.hidden = !inStations;
     enter.hidden = inStations;
-    for (const link of links) link.classList.remove('is-target');
     pointerX = pointerY = 0;
     turnTitle();
     if (!entry.hidden && !loading && !view) {
@@ -56,30 +50,6 @@
         .catch(() => { entry.classList.add('workshop-static'); });
     }
     view?.update();
-  }
-
-  function finishTravel() {
-    if (!outgoing) return;
-    const destination = outgoing.id;
-    outgoing = null;
-    location.hash = destination;
-    requestAnimationFrame(() => {
-      const heading = document.querySelector('#page-' + destination + ' h1');
-      if (heading) {
-        heading.tabIndex = -1;
-        heading.focus({preventScroll:true});
-      }
-    });
-  }
-
-  function travel(id) {
-    if (outgoing) return;
-    outgoing = {id, start: performance.now()};
-    if (!view || !motionEnabled()) { finishTravel(); return; }
-    label.hidden = true;
-    entry.classList.add('is-travelling');
-    links.find(link => link.dataset.station === id)?.classList.add('is-target');
-    view.update();
   }
 
   entry.addEventListener('workshop-route', event => {
@@ -94,43 +64,26 @@
   document.addEventListener('visibilitychange', () => view?.update());
   entry.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch' || !pointerHover.matches) return;
-    const bounds = entry.getBoundingClientRect();
-    if (motionEnabled()) {
-      pointerX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
-      pointerY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
-      turnTitle();
+    if (!inStations) {
+      if (motionEnabled()) {
+        const bounds = entry.getBoundingClientRect();
+        pointerX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
+        pointerY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
+        turnTitle();
+      }
+      return;
     }
     const station = event.target.closest('[data-station]');
     const id = station?.dataset.station ?? view?.point(event.clientX, event.clientY) ?? null;
-    clearTimeout(dismissLabel);
-    if (id && id !== hovered) selectStation(id);
-    else if (!id && hovered) dismissLabel = setTimeout(() => selectStation(null), 400);
-    if (station && station !== label && motionEnabled()) {
-      const box = station.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
-      const y = Math.max(0, Math.min(1, (event.clientY - box.top) / box.height));
-      station.style.setProperty('--pointer-x', (x * 100) + '%');
-      station.style.setProperty('--pointer-y', (y * 100) + '%');
-      station.style.setProperty('--tilt-x', ((.5 - y) * 4) + 'deg');
-      station.style.setProperty('--tilt-y', ((x - .5) * 4) + 'deg');
-    }
+    if (id !== hovered) selectStation(id);
   });
   entry.addEventListener('pointerleave', () => {
     pointerX = pointerY = 0;
     turnTitle();
     selectStation(null);
   });
-  entry.addEventListener('click', event => {
-    const link = event.target.closest('[data-station]');
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    travel(link.dataset.station);
-  });
   for (const link of links) {
-    link.addEventListener('pointerleave', () => {
-      for (const property of ['--pointer-x', '--pointer-y', '--tilt-x', '--tilt-y']) link.style.removeProperty(property);
-    });
-    link.addEventListener('focus', () => { focused = link.dataset.station; selectStation(hovered); });
+    link.addEventListener('focus', () => { focused = link.matches(':focus-visible') ? link.dataset.station : null; selectStation(null); });
     link.addEventListener('blur', () => { focused = null; selectStation(hovered); });
   }
 
@@ -142,7 +95,7 @@
     renderer.domElement.addEventListener('webglcontextlost', () => {
       view = null;
       entry.classList.add('workshop-static');
-      if (outgoing) finishTravel();
+      label.hidden = true;
     });
     const scene = new T.Scene();
     scene.fog = new T.FogExp2(0x0b1720, .025);
@@ -238,7 +191,7 @@
       const indicator = new T.MeshBasicMaterial({color:0x457480});
       box(group,0,.07,0,2.45,.14,1.65,black);
       box(group,0,.15,.83,2.3,.035,.04,indicator);
-      targets.set(id,{group,indicator});
+      targets.set(id,{group,indicator,level:0});
       return group;
     }
 
@@ -289,8 +242,7 @@
     box(monitor,0,.86,0,.31,1.6,.31,iron);
     box(monitor,0,1.86,0,2.02,1.24,.23,iron,.025);
     box(monitor,0,1.86,.13,1.77,.99,.025,black);
-    const monitorSignal = new T.MeshBasicMaterial({color:0x79d9dc});
-    box(monitor,.7,2.29,.164,.07,.035,.025,monitorSignal);
+    box(monitor,.7,2.29,.164,.07,.035,.025,screen);
     for(let i=0;i<5;i++) {
       const height=[.24,.43,.34,.61,.52][i];
       box(monitor,-.62+i*.31,1.49+height/2,.15,.14,height,.023,screen);
@@ -318,40 +270,44 @@
       }
     }
 
-    const look = new T.Vector3();
-    const desiredLook = new T.Vector3();
-    const desiredPosition = new T.Vector3();
     const projected = new T.Vector3();
+    const dim = new T.Color(0x457480);
+    const lit = new T.Color(0x9affea);
     const stationAnchors = {
       overview: [-.35,1.42,0], detection:[0,3.15,.9],
       analysis:[.2,2.35,0], history:[.35,1.5,.45], guide:[-.3,1.5,.25],
     };
 
     function projectLabel(id) {
-      if (!id || !inStations || outgoing) { label.hidden = true; return; }
-      camera.updateMatrixWorld();
+      if (!id || !inStations) { label.hidden = true; return; }
       projected.set(...stationAnchors[id]).add(targets.get(id).group.position).project(camera);
-      if (label.dataset.station !== id) {
-        const destination = links.find(link => link.dataset.station === id);
-        label.dataset.station = id;
-        label.href = destination.getAttribute('href');
-        label.querySelector('span').textContent = destination.querySelector('strong').textContent;
+      const width = canvasHost.clientWidth;
+      const x = (projected.x + 1) * width / 2;
+      const y = (1 - projected.y) * canvasHost.clientHeight / 2;
+      if (projected.z > 1 || x < 4 || x > width - 4) { label.hidden = true; return; }
+      if (label.dataset.device !== id) {
+        label.dataset.device = id;
+        label.querySelector('span').textContent = links.find(link => link.dataset.station === id).querySelector('strong').textContent;
       }
-      label.style.left = Math.max(10, Math.min(90, (projected.x + 1) * 50)) + '%';
-      label.style.top = Math.max(14, Math.min(65, (1 - projected.y) * 50)) + '%';
+      label.dataset.side = x > width * .57 ? 'left' : 'right';
+      label.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
       label.hidden = false;
     }
-    camera.position.set(10,7,12);
+
     let frame = 0;
     let last = 0;
+    let elapsed = 0;
     let inView = true;
 
     function resize() {
       const w = canvasHost.clientWidth, h = canvasHost.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w,h,false);
-      camera.aspect=w/h;
+      camera.aspect = w / h;
+      camera.position.set(inStations ? 7 : 9, inStations ? 6.65 : 6.3, w < h ? 20 : inStations ? 11.8 : 12.8);
+      camera.lookAt(inStations ? 0 : -1.4,.86,0);
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
     }
 
     function point(x,y) {
@@ -366,36 +322,25 @@
       frame = 0;
       if (entry.hidden || document.hidden || !inView || entry.classList.contains('workshop-static')) return;
       const animate = motionEnabled();
-      const portrait = camera.aspect < 1;
-      const offset = animate ? pointerX : 0;
-      const elevation = animate ? pointerY : 0;
-      if (outgoing) {
-        const position = targets.get(outgoing.id).group.position;
-        const progress = Math.min(1,(now-outgoing.start)/420);
-        desiredLook.set(position.x,.8,position.z);
-        desiredPosition.set(position.x+2.7,2.3,position.z+3.3);
-        if (progress === 1) { finishTravel(); return; }
-      } else {
-        desiredLook.set(inStations ? 0 : -1.4, .86, 0);
-        desiredPosition.set((inStations ? 7 : 9) + offset*.63,
-          (inStations ? 6.65 : 6.3) + elevation*.42,
-          (portrait ? 20 : inStations ? 11.8 : 12.8) - offset*.42);
-      }
-      const blend=animate ? 1-Math.exp(-Math.min(90,now-last || 16)*(outgoing ? .011 : .006)) : 1;
-      last=now;
-      camera.position.lerp(desiredPosition,blend);
-      look.lerp(desiredLook,blend);
-      camera.lookAt(look);
-      const active = focused ?? hovered;
+      const delta = Math.min(40, now - last);
+      last = now;
+      const active = hovered ?? focused;
       projectLabel(active);
 
       if (animate) {
-        for (const roller of rollers) roller.rotateY(.012);
-        monitorSignal.color.setHSL(.52,.55,.55 + Math.sin(now/1800)*.06);
-        sheet.position.x = -3.15 + ((now/4300)%1)*6.3;
-        beam.material.opacity=.09+(Math.sin(now/860)+1)*.028;
+        elapsed += delta;
+        for (const roller of rollers) roller.rotateY(delta * .00072);
+        sheet.position.x = -3.15 + ((elapsed/4300)%1)*6.3;
+        beam.position.x = -.12 + ((elapsed/1900)%1)*.24;
+        beam.material.opacity = .115;
       }
-      for (const [id,{indicator}] of targets) indicator.color.setHex(id===(outgoing?.id??active)?0x9affea:0x457480);
+      for (const [id, target] of targets) {
+        const goal = id === active ? 1 : 0;
+        target.level = animate
+          ? goal ? Math.min(1, target.level + delta/140) : Math.max(0, target.level - delta/140)
+          : goal;
+        target.indicator.color.copy(dim).lerp(lit,target.level);
+      }
       renderer.render(scene,camera);
       if (animate) frame=requestAnimationFrame(render);
     }
@@ -415,7 +360,6 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([item]) => {
         inView = item.isIntersecting;
-        if (!inView && outgoing) finishTravel();
         update();
       }).observe(entry);
     }

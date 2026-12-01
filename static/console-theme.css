@@ -120,9 +120,8 @@ body, .workspace { background: var(--bg); color: var(--text); }
   position: relative; inset: auto; z-index: auto; opacity: 1;
   display: grid; gap: 4px; align-content: start; min-width: 0; padding: 11px 11px 26px;
   color: var(--text); text-align: left; white-space: normal;
-  background: radial-gradient(ellipse at var(--pointer-x,50%) var(--pointer-y,0%),#2b62754f,transparent 68%),#122231f2;
+  background: var(--surface-elevated);
   border: 1px solid #88aebd50; border-radius: 14px; box-shadow: var(--surface-light),var(--shadow);
-  transform: perspective(650px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
   transition: transform var(--normal) var(--ease), border-color var(--normal), box-shadow var(--normal);
 }
 #workshop-stations .workshop-ports a::after { content: none; }
@@ -141,12 +140,7 @@ body, .workspace { background: var(--bg); color: var(--text); }
   position: absolute; bottom: 8px; right: 11px; color: var(--accent);
   transition: transform var(--normal) var(--ease);
 }
-#workshop-stations a:is(:hover,:focus-visible) :is(.icon,.station-arrow) { transform: translate(2px,-2px); }
 #workshop-stations a:active { filter: brightness(1.2); }
-.station-space-label {
-  position: absolute; z-index: 1; pointer-events: none; transform: translate(-50%,-110%);
-  padding: 5px 9px; color: #e1fbf8; background: #0c232de8; border-bottom: 1px solid var(--accent);
-}
 @media(max-width:850px) {
   .workspace .detection-grid > .input-panel { border-inline-end: 0; border-bottom: 1px solid var(--line); }
 }
@@ -195,18 +189,3 @@ body, .workspace { background: var(--bg); color: var(--text); }
   border-radius: 13px;
   background: #091620e8;
 }
-.workshop .station-space-label {
-  display: inline-flex; align-items: center; gap: 11px;
-  z-index: 3; padding: 8px 11px 9px;
-  color: #d9eff3; background: linear-gradient(105deg,#142c38e8,#132631bf);
-  border: 0; border-radius: 8px;
-  box-shadow: 0 5px 16px #01080e45;
-  text-decoration: none; pointer-events: auto;
-  transform: translate(-50%,-100%);
-}
-.workshop .station-space-label::after {
-  content: ""; position: absolute; inset: 100% 0 auto; height: 13px;
-}
-.workshop .station-space-label i { color: #96cbcd; font-style: normal; }
-.workshop .station-space-label:is(:hover,:focus-visible) { background: #1a3744ed; color: #fff; }
-.workshop.is-travelling .station-space-label { pointer-events: none; }
