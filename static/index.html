@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
   <link rel="stylesheet" href="/static/workshop.css?v=8">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
-  <link rel="stylesheet" href="/static/console-theme.css?v=2">
+  <link rel="stylesheet" href="/static/console-theme.css?v=3">
   <script defer src="/static/result-logic.js"></script>
   <script defer src="/static/result-workspace.js?v=workbench1"></script>
   <script defer src="/static/history-filters.js?v=2"></script>
   <script defer src="/static/app.js?v=twin1"></script>
   <script defer src="/static/effects.js?v=twin1"></script>
-  <script defer src="/static/workshop.js?v=twin2"></script>
+  <script defer src="/static/workshop.js?v=twin3"></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,7 +40,7 @@
     <h1 id="workshop-title">工业视觉</h1>
   </div>
   <button type="button" id="workshop-enter" aria-label="进入质检车间"></button>
-  <div class="station-space-label" id="station-space-label" aria-hidden="true" hidden></div>
+  <a class="station-space-label" id="station-space-label" tabindex="-1" hidden><span></span><i aria-hidden="true">↗</i></a>
   <nav id="workshop-stations" aria-label="质检车间设备" hidden>
     <h2 tabindex="-1">质检车间</h2>
     <div class="workshop-ports">

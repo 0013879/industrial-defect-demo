@@ -187,3 +187,26 @@ body, .workspace { background: var(--bg); color: var(--text); }
   box-shadow: var(--surface-light);
 }
 #page-history .archive-filters label { color: #b9cbd7; }
+
+.workshop-bar {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid #88aebd26;
+  border-radius: 13px;
+  background: #091620e8;
+}
+.workshop .station-space-label {
+  display: inline-flex; align-items: center; gap: 11px;
+  z-index: 3; padding: 8px 11px 9px;
+  color: #d9eff3; background: linear-gradient(105deg,#142c38e8,#132631bf);
+  border: 0; border-radius: 8px;
+  box-shadow: 0 5px 16px #01080e45;
+  text-decoration: none; pointer-events: auto;
+  transform: translate(-50%,-100%);
+}
+.workshop .station-space-label::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 13px;
+}
+.workshop .station-space-label i { color: #96cbcd; font-style: normal; }
+.workshop .station-space-label:is(:hover,:focus-visible) { background: #1a3744ed; color: #fff; }
+.workshop.is-travelling .station-space-label { pointer-events: none; }

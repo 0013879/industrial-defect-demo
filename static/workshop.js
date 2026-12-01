@@ -12,10 +12,12 @@
   let inStations = ['#stations', '#workshop'].includes(location.hash);
   let pointerX = 0;
   let pointerY = 0;
+  let dismissLabel;
 
   function motionEnabled() { return window.InspectionMotion.enabled(); }
 
   function selectStation(id) {
+    clearTimeout(dismissLabel);
     hovered = id;
     const active = focused ?? hovered;
     for (const link of links) link.classList.toggle('is-device-active', link.dataset.station === active);
@@ -74,6 +76,7 @@
     if (outgoing) return;
     outgoing = {id, start: performance.now()};
     if (!view || !motionEnabled()) { finishTravel(); return; }
+    label.hidden = true;
     entry.classList.add('is-travelling');
     links.find(link => link.dataset.station === id)?.classList.add('is-target');
     view.update();
@@ -99,8 +102,10 @@
     }
     const station = event.target.closest('[data-station]');
     const id = station?.dataset.station ?? view?.point(event.clientX, event.clientY) ?? null;
-    if (id !== hovered) selectStation(id);
-    if (station && motionEnabled()) {
+    clearTimeout(dismissLabel);
+    if (id && id !== hovered) selectStation(id);
+    else if (!id && hovered) dismissLabel = setTimeout(() => selectStation(null), 400);
+    if (station && station !== label && motionEnabled()) {
       const box = station.getBoundingClientRect();
       const x = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
       const y = Math.max(0, Math.min(1, (event.clientY - box.top) / box.height));
@@ -115,7 +120,7 @@
     turnTitle();
     selectStation(null);
   });
-  stations.addEventListener('click', event => {
+  entry.addEventListener('click', event => {
     const link = event.target.closest('[data-station]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -326,7 +331,12 @@
       if (!id || !inStations || outgoing) { label.hidden = true; return; }
       camera.updateMatrixWorld();
       projected.set(...stationAnchors[id]).add(targets.get(id).group.position).project(camera);
-      label.textContent = links.find(link => link.dataset.station === id).querySelector('strong').textContent;
+      if (label.dataset.station !== id) {
+        const destination = links.find(link => link.dataset.station === id);
+        label.dataset.station = id;
+        label.href = destination.getAttribute('href');
+        label.querySelector('span').textContent = destination.querySelector('strong').textContent;
+      }
       label.style.left = Math.max(10, Math.min(90, (projected.x + 1) * 50)) + '%';
       label.style.top = Math.max(14, Math.min(65, (1 - projected.y) * 50)) + '%';
       label.hidden = false;
