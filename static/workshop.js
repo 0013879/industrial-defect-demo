@@ -87,6 +87,12 @@
       station.style.setProperty('--tilt-y', ((x - .5) * 4) + 'deg');
     }
   });
+  entry.addEventListener('click', event => {
+    if (!inStations || event.defaultPrevented || event.button !== 0 ||
+        event.target.closest('a,button,header,nav')) return;
+    const id = view?.point(event.clientX, event.clientY);
+    if (id) location.hash = id;
+  });
   entry.addEventListener('pointerleave', () => {
     pointerX = pointerY = 0;
     turnTitle();
