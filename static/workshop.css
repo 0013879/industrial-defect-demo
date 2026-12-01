@@ -487,11 +487,12 @@ body.in-workshop { background: #081321; }
 
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   body:not(.motion-off) .workshop.is-stations #workshop-stations .workshop-ports > a {
-    transition: transform var(--normal) var(--ease), background-color 180ms, border-color 180ms;
+    transition: transform var(--normal) var(--ease), box-shadow var(--normal), background-color 180ms, border-color 180ms;
   }
-  body:not(.motion-off) .workshop.is-stations #workshop-stations .workshop-ports > a:hover {
+  body:not(.motion-off) .workshop.is-stations #workshop-stations .workshop-ports > a:is(:hover,:focus-visible) {
+    box-shadow: inset 0 1px #adc6d02b, 0 14px 25px #01070eb0;
     background-image: radial-gradient(ellipse at var(--pointer-x, 50%) var(--pointer-y, 50%), #2b62754f, transparent 70%);
-    transform: perspective(650px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+    transform: translateY(-6px) perspective(650px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
   }
   body:not(.motion-off) .workshop.is-stations #workshop-stations .workshop-ports > a .icon {
     transition: transform var(--normal) var(--ease);
