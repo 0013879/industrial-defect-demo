@@ -74,7 +74,8 @@
       return;
     }
     const station = event.target.closest('[data-station]');
-    const id = station?.dataset.station ?? view?.point(event.clientX, event.clientY) ?? null;
+    const id = station?.dataset.station ??
+      (label.contains(event.target) ? label.dataset.device : view?.point(event.clientX, event.clientY)) ?? null;
     if (id !== hovered) selectStation(id);
     if (station && motionEnabled()) {
       const bounds = station.getBoundingClientRect();
@@ -298,8 +299,10 @@
       const y = (1 - projected.y) * canvasHost.clientHeight / 2;
       if (projected.z > 1 || x < 4 || x > width - 4) { label.hidden = true; return; }
       if (label.dataset.device !== id) {
+        const destination = links.find(link => link.dataset.station === id);
         label.dataset.device = id;
-        label.querySelector('span').textContent = links.find(link => link.dataset.station === id).querySelector('strong').textContent;
+        label.href = destination.getAttribute('href');
+        label.querySelector('span').textContent = destination.querySelector('strong').textContent;
       }
       label.dataset.side = x > width * .57 ? 'left' : 'right';
       label.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';

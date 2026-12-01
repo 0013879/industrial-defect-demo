@@ -500,3 +500,16 @@ body.in-workshop { background: #081321; }
     transform: translate(2px,-2px);
   }
 }
+
+.workshop.is-stations #station-space-label { text-decoration: none; }
+.workshop.is-stations #station-space-label::after {
+  width: 62px; height: 14px; top: -6px;
+  background: linear-gradient(transparent 6px, #62e6da4d 6px 7px, transparent 7px);
+  pointer-events: auto;
+}
+.workshop.is-stations #station-space-label > .station-label-name {
+  bottom: 39px; padding: 7px 4px; pointer-events: auto;
+}
+.workshop.is-stations #station-space-label:is(:hover,:focus-visible) > .station-label-name {
+  color: #eaf3f8;
+}

@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 12V8h5m6 0h5v5m0 6v5h-5m-6 0H8v-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
-  <link rel="stylesheet" href="/static/workshop.css?v=10">
+  <link rel="stylesheet" href="/static/workshop.css?v=11">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
   <link rel="stylesheet" href="/static/console-theme.css?v=4">
   <script defer src="/static/result-logic.js"></script>
@@ -16,7 +16,7 @@
   <script defer src="/static/history-filters.js?v=2"></script>
   <script defer src="/static/app.js?v=twin1"></script>
   <script defer src="/static/effects.js?v=twin1"></script>
-  <script defer src="/static/workshop.js?v=station10"></script>
+  <script defer src="/static/workshop.js?v=station11"></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,7 +40,7 @@
     <h1 id="workshop-title">工业视觉</h1>
   </div>
   <button type="button" id="workshop-enter" aria-label="进入质检车间"></button>
-  <div class="station-space-label" id="station-space-label" aria-hidden="true" hidden><span class="station-label-name"></span></div>
+  <a class="station-space-label" id="station-space-label" tabindex="-1" hidden><span class="station-label-name"></span></a>
   <nav id="workshop-stations" aria-label="质检车间设备" hidden>
     <h2 tabindex="-1">质检车间</h2>
     <div class="workshop-ports">
