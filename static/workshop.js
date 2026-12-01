@@ -21,7 +21,7 @@
     hovered = id;
     const active = focused ?? hovered;
     for (const link of links) link.classList.toggle('is-device-active', link.dataset.station === active);
-    label.hidden = true;
+    if (!active) label.hidden = true;
     view?.invalidate();
   }
 
