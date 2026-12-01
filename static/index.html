@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 12V8h5m6 0h5v5m0 6v5h-5m-6 0H8v-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
-  <link rel="stylesheet" href="/static/workshop.css?v=4">
+  <link rel="stylesheet" href="/static/workshop.css?v=5">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
   <script defer src="/static/result-logic.js"></script>
   <script defer src="/static/result-workspace.js?v=workbench1"></script>
@@ -90,7 +90,7 @@
 
     <section class="page" id="page-detection" hidden>
       <div class="page-heading"><div><div class="eyebrow">INSPECTION</div><h1>缺陷检测</h1><p>导入图片，查看原图与结果，保存本次分析。</p></div><div class="card-actions"><button class="button" id="load-sample-images">使用示例图片检测</button><button class="button" id="detect-demo">查看人工标注</button></div></div>
-      <div class="detection-grid"><article class="panel input-panel"><div class="panel-heading"><h2>检测任务</h2><span class="pill">01 / 输入</span></div><label class="field-label" for="task-name">任务名称</label><input id="task-name" maxlength="80" value="钢材表面检测" class="input">
+      <div class="detection-grid"><article class="panel input-panel"><div class="panel-heading"><h2>检测任务</h2></div><label class="field-label" for="task-name">任务名称</label><input id="task-name" maxlength="80" value="钢材表面检测" class="input">
         <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp,.webp" multiple hidden>
         <button class="upload-zone" id="upload-button"><span class="upload-symbol"><svg class="icon"><use href="#i-upload"/></svg></span><strong>点击选择图片，或拖放到此处</strong><span>JPG / PNG / BMP / WebP</span><span>单张 ≤ 12 MB，一次最多 30 张</span></button>
         <div class="selection-heading"><span>待检测图片 <b id="selection-count">0</b></span><button id="clear-selection" class="text-button">清空选择</button></div><div id="selected-images" class="selected-images"><div class="tiny-empty">选择图片后在这里预览</div></div>
@@ -150,9 +150,9 @@
           </div>
         </div>
       </section>
-      <div class="guide-grid">
-      <article class="panel"><h2>运行状态</h2><dl class="status-list"><div><dt>图片导入与预览</dt><dd class="success-text">可用</dd></div><div><dt>记录、统计与导出</dt><dd class="success-text">可用</dd></div><div><dt>运行方式</dt><dd class="success-text" id="guide-runtime">正在检查</dd></div><div><dt>缺陷检测模型</dt><dd id="guide-model-status">正在检查</dd></div></dl><p class="info-line">人工标注样例用于查看参考框，与模型预测分开保存和统计。</p></article>
-      <article class="panel"><h2>支持识别的缺陷范围</h2><div id="guide-classes" class="guide-classes"></div><p class="small-note">钢材数据训练的模型不自动适用于电路板、布匹等其他工业产品。</p></article><article class="panel"><h2>检测与结果说明</h2><ol class="roadmap-list"><li><strong>图片要求</strong><span>支持 JPG、PNG、BMP、WebP；单张不超过 12 MB，每次最多 30 张。</span></li><li><strong>置信度阈值</strong><span>调高可过滤低置信度结果，也可能漏掉缺陷；建议从默认 0.25 开始。</span></li><li><strong>结果复核</strong><span>模型可能误检或漏检。未检出缺陷不等于产品合格，应结合原图人工复核。</span></li><li><strong>数据保存</strong><span id="guide-storage">CSV 可用表格软件打开，HTML 报告可用浏览器查看和打印。</span></li></ol></article></div>
+      <div class="guide-reference">
+      <section class="guide-reference-section"><h2>运行状态</h2><dl class="status-list"><div><dt>图片导入与预览</dt><dd class="success-text">可用</dd></div><div><dt>记录、统计与导出</dt><dd class="success-text">可用</dd></div><div><dt>运行方式</dt><dd class="success-text" id="guide-runtime">正在检查</dd></div><div><dt>缺陷检测模型</dt><dd id="guide-model-status">正在检查</dd></div></dl><p class="info-line">人工标注样例用于查看参考框，与模型预测分开保存和统计。</p></section>
+      <section class="guide-reference-section"><h2>可识别的钢材缺陷</h2><div id="guide-classes" class="guide-classes"></div><p class="small-note">钢材数据训练的模型不自动适用于电路板、布匹等其他工业产品。</p></section><section class="guide-reference-section guide-reference-notes"><h2>检测与结果说明</h2><ol class="roadmap-list"><li><strong>图片要求</strong><span>支持 JPG、PNG、BMP、WebP；单张不超过 12 MB，每次最多 30 张。</span></li><li><strong>置信度阈值</strong><span>调高可过滤低置信度结果，也可能漏掉缺陷；建议从默认 0.25 开始。</span></li><li><strong>结果复核</strong><span>模型可能误检或漏检。未检出缺陷不等于产品合格，应结合原图人工复核。</span></li><li><strong>数据保存</strong><span id="guide-storage">CSV 可用表格软件打开，HTML 报告可用浏览器查看和打印。</span></li></ol></section></div>
     </section>
     <footer>工业表面缺陷检测与分析系统 V1.0</footer>
   </main>
