@@ -76,6 +76,15 @@
     const station = event.target.closest('[data-station]');
     const id = station?.dataset.station ?? view?.point(event.clientX, event.clientY) ?? null;
     if (id !== hovered) selectStation(id);
+    if (station && motionEnabled()) {
+      const bounds = station.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+      const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+      station.style.setProperty('--pointer-x', (x * 100) + '%');
+      station.style.setProperty('--pointer-y', (y * 100) + '%');
+      station.style.setProperty('--tilt-x', ((.5 - y) * 4) + 'deg');
+      station.style.setProperty('--tilt-y', ((x - .5) * 4) + 'deg');
+    }
   });
   entry.addEventListener('pointerleave', () => {
     pointerX = pointerY = 0;
@@ -83,6 +92,9 @@
     selectStation(null);
   });
   for (const link of links) {
+    link.addEventListener('pointerleave', () => {
+      for (const property of ['--pointer-x', '--pointer-y', '--tilt-x', '--tilt-y']) link.style.removeProperty(property);
+    });
     link.addEventListener('focus', () => { focused = link.matches(':focus-visible') ? link.dataset.station : null; selectStation(null); });
     link.addEventListener('blur', () => { focused = null; selectStation(hovered); });
   }
