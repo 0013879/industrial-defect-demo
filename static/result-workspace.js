@@ -35,7 +35,7 @@ window.ResultWorkspace = (() => {
     const thumbs = task.results.map((r,i)=>`<button class="result-thumb ${i===index?'selected':''}" data-result-index="${i}" aria-label="查看 ${esc(r.name)}" aria-pressed="${i===index}"><img src="${r.original_url}" alt="${esc(r.name)}"></button>`).join('');
     const diagnostics = Number.isFinite(result.diagnostics?.highest_candidate_confidence) ? `<span>最高候选 <b>${(result.diagnostics.highest_candidate_confidence*100).toFixed(1)}%</b></span>` : '';
     q('#detection-result').innerHTML = `<div class="result-source ${demo?'':'model-source'}">${source}</div><div class="result-title-row"><h3>${esc(task.name)}</h3><span class="pill ${result.status==='failed'?'red':'green'}">${result.status==='failed'?'处理失败':'运算完成'}</span></div><div class="result-summary"><span><strong>${task.image_count}</strong>张图片</span><span><strong>${task.box_count}</strong>${demo?'个人工标注框':'个任务总框'}</span><span>当前图片 ${result.boxes.length} 框</span></div><div class="result-selector">${thumbs}</div><div class="result-filename">${esc(result.name)} · ${index+1} / ${task.results.length}</div><div class="processing-facts"><span>尺寸 <b>${result.width} × ${result.height}</b></span><span>处理耗时 <b>${Number(result.elapsed_ms||0).toFixed(1)} ms</b></span>${diagnostics}</div>
-    <div class="result-toolbar"><div class="result-filters"><label>类别<select id="result-category" class="input"><option value="all">全部类别</option>${categories.map(([id,label])=>`<option value="${id}" ${category===String(id)?'selected':''}>${esc(label)}</option>`).join('')}</select></label><label>展示分数 ≥<input class="input" id="result-minimum" type="number" min="0" max="1" step="0.05" value="${minimum}" ${demo?'disabled':''}></label></div><button class="button" data-open-viewer>放大对照 ↗</button></div><div id="result-images"></div><div id="result-filter-summary" class="filter-summary"></div><div id="result-box-list"></div>
+    <div class="result-toolbar"><div class="result-filters"><label>类别<select id="result-category" class="input"><option value="all">全部类别</option>${categories.map(([id,label])=>`<option value="${id}" ${category===String(id)?'selected':''}>${esc(label)}</option>`).join('')}</select></label><label>展示分数 ≥<input class="input" id="result-minimum" type="number" min="0" max="1" step="0.05" value="${minimum}" ${demo?'disabled':''}></label></div><button class="button" data-open-viewer>放大对照 ↗</button></div><div id="result-images"></div><div id="result-filter-summary" class="filter-summary" role="status"></div><div id="result-box-list"></div>
     ${!demo?`<div class="retest-panel"><div><strong>需要调整检测阈值？</strong><p>显式选择阈值后重新计算，保留原任务。调低阈值可能增加误检。</p></div><div class="retest-controls"><label>新阈值<input class="input" id="retest-threshold" type="number" min="0.01" max="0.99" step="0.01" value="${Number(task.threshold).toFixed(2)}"></label><button class="button" id="retest-image">按此阈值重新检测</button></div></div>`:''}
     <section class="review-editor" aria-label="当前图片人工复核"><div class="panel-heading"><h3>人工复核</h3><span class="small-note">独立保存，不修改模型原始预测</span></div><label class="field-label" for="review-status">复核状态</label><select id="review-status" class="input"><option value="unreviewed" ${review.status==='unreviewed'?'selected':''}>未复核</option><option value="reviewed" ${review.status==='reviewed'?'selected':''}>已查看</option><option value="needs_review" ${review.status==='needs_review'?'selected':''}>需进一步复核</option></select><label class="field-label" for="review-note">复核备注</label><textarea id="review-note" class="input" rows="3" maxlength="2000" placeholder="例如：疑似漏检区域、需要复查的检测框…">${esc(review.note)}</textarea><div class="review-actions"><span id="review-save-state" role="status">${review.updated_at?'已保存 · '+esc(review.updated_at.slice(0,19).replace('T',' ')):'尚未保存复核记录'}</span><button class="button primary" id="save-review">保存复核</button></div></section>
     <div class="download-row"><a class="button" href="/api/tasks/${task.id}/images.zip" download>下载全部标注图片</a><a class="button" href="/api/tasks/${task.id}/export.csv" download>导出完整明细</a><a class="button" href="/api/tasks/${task.id}/report.html" download>导出任务报告</a></div><p class="small-note">展示筛选不改变原始预测、任务统计或导出内容。</p>`;
@@ -61,9 +61,9 @@ window.ResultWorkspace = (() => {
     const boxes=visible(), result=current.result;
     if (!boxes.some(box=>box.index===selected)) selected=null;
     q('#result-images').innerHTML=stages();
-    q('#result-filter-summary').textContent=`当前图片展示 ${boxes.length} / ${result.boxes.length} 个框${selected!==null?' · 已定位 #'+(selected+1):' · 点击列表或图片中的框可联动定位'}`;
+
     if (boxes.length) {
-      q('#result-box-list').innerHTML=`<div class="table-wrap"><table class="box-table"><thead><tr><th>定位</th><th>类别</th><th>置信度</th><th>位置（像素）</th></tr></thead><tbody>${boxes.map(box=>`<tr class="${selected===box.index?'focused-row':''}"><td><button class="box-locate" data-box-index="${box.index}" aria-pressed="${selected===box.index}">#${box.index+1}</button></td><td>${esc(box.label)}</td><td>${box.confidence===null?'人工标注':(box.confidence*100).toFixed(1)+'%'}</td><td>${box.xyxy.map(Math.round).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
+      q('#result-box-list').innerHTML=`<div class="table-wrap"><table class="box-table"><thead><tr><th>定位</th><th>类别</th><th>置信度</th><th>位置（像素）</th></tr></thead><tbody>${boxes.map(box=>`<tr data-box-row="${box.index}" class="${selected===box.index?'focused-row':''}"><td><button class="box-locate" data-box-index="${box.index}" aria-label="定位第${box.index+1}个框 ${esc(box.label)}" aria-pressed="${selected===box.index}">#${box.index+1}</button></td><td>${esc(box.label)}</td><td>${box.confidence===null?'人工标注':(box.confidence*100).toFixed(1)+'%'}</td><td>${box.xyxy.map(Math.round).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
     } else if (result.boxes.length) {
       q('#result-box-list').innerHTML='<div class="zero-result"><strong>当前展示筛选没有匹配项</strong><p>原始检测结果仍保留，可降低展示分数或切换类别。</p></div>';
     } else {
@@ -71,6 +71,22 @@ window.ResultWorkspace = (() => {
     }
     const dialog=q('#result-image-dialog');
     if (dialog.open) {q('#viewer-canvas').innerHTML=stages(); q('#viewer-canvas').style.width=zoom+'%';}
+    updateSelection();
+  }
+
+  function updateSelection() {
+    const boxes = visible();
+    const box = boxes.find(item => item.index === selected);
+    q('#result-filter-summary').textContent = `当前图片展示 ${boxes.length} / ${current.result.boxes.length} 个框${box ? ' · 已定位 #' + (box.index + 1) + ' ' + box.label : ' · 点击列表或图片中的框可联动定位'}`;
+    for (const marker of document.querySelectorAll('[data-box-index]')) {
+      const active = Number(marker.dataset.boxIndex) === selected;
+      marker.setAttribute('aria-pressed', active);
+      marker.classList.toggle('active', active);
+      marker.classList.toggle('dimmed', marker.classList.contains('box-marker') && box !== undefined && !active);
+    }
+    for (const row of document.querySelectorAll('[data-box-row]')) {
+      row.classList.toggle('focused-row', Number(row.dataset.boxRow) === selected);
+    }
   }
 
   async function saveReview() {
@@ -102,10 +118,11 @@ window.ResultWorkspace = (() => {
     }
   }
 
-  function activateBox(index) {selected=selected===index?null:index;updateView();}
+  function activateBox(index) {selected=selected===index?null:index;updateSelection();}
   document.addEventListener('click',event=>{
     const box=event.target.closest('[data-box-index]');
-    if (box&&current) activateBox(Number(box.dataset.boxIndex));
+    const row = event.target.closest('[data-box-row]');
+    if (current && (box || row)) activateBox(Number(box ? box.dataset.boxIndex : row.dataset.boxRow));
     if (event.target.closest('[data-open-viewer]')&&current) {
       zoom=100;q('#viewer-title').textContent=current.result.name+' · 大图对照';
       q('#viewer-zoom').textContent='100%';q('#result-image-dialog').showModal();updateView();
@@ -124,7 +141,7 @@ window.ResultWorkspace = (() => {
   });
   document.addEventListener('keydown',event=>{
     const box=event.target.closest('[data-box-index]');
-    if (box&&(event.key==='Enter'||event.key===' ')) {event.preventDefault();activateBox(Number(box.dataset.boxIndex));}
+    if (box?.matches('g')&&(event.key==='Enter'||event.key===' ')) {event.preventDefault();activateBox(Number(box.dataset.boxIndex));}
   });
   document.addEventListener('change',event=>{
     if (event.target.id==='result-category') {category=event.target.value;updateView();}

@@ -38,7 +38,7 @@ class PublicDemo:
             fresh = session is None
             if fresh and request.url.path == '/' and len(self.sessions) < 48:
                 token = secrets.token_hex(24)
-                session = [create_app(Path(self.workspace.name) / token, self.detector), 0]
+                session = [create_app(Path(self.workspace.name) / token, self.detector, public_demo=True), 0]
                 self.sessions[token] = session
             if session and request.method not in ('GET', 'HEAD'):
                 session[1] += 1

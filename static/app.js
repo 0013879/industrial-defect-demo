@@ -70,13 +70,20 @@ async function refresh() {
   const data = state.overview;
   $('#overview-metrics').innerHTML = metric('检测任务', data.real_tasks, '仅统计真实模型任务', 'grid') + metric('已检测图片', data.real_images, '真实模型成功处理的图片', 'scan') + metric('检出缺陷框', data.real_boxes, '一张图片可包含多个缺陷', 'chart') + metric('标注演示任务', data.demo_tasks, '独立记录，不计入模型结果', 'clock');
   $('#recent-tasks').innerHTML = taskTable(data.recent_tasks);
+  const local = state.health.local_only;
+  $('#workspace-mode').textContent = local ? '本机工作空间' : '公网演示';
+  $('#workspace-storage').textContent = local ? '数据保存在本机 · V1.0' : '临时访客会话 · V1.0';
+  $('#history-storage').textContent = local ? '任务和结果保存在本机。' : '本会话可查看任务和复核备注，服务重启后清空。请及时下载报告。';
+  $('#guide-runtime').textContent = local ? '本机 CPU · 无需上传云端' : '服务器 CPU · 图片上传至演示服务';
+  $('#guide-storage').textContent = local ? '任务和图片保存在本机。CSV 和 HTML 报告均可下载。' : '上传图片、任务和复核备注在服务端临时保存。请及时下载 CSV 和 HTML 报告。';
+  $('#footer-runtime').textContent = local ? '本地运行 · 数据留存在本机' : '公网演示 · 会话数据临时保存';
   const model = state.health.model;
   $('#model-pill').textContent = model.ready ? '模型已就绪' : '模型不可用';
   $('#model-pill').className = `pill ${model.ready ? 'green' : 'amber'}`;
   $('#model-reason').textContent = model.reason;
   $('#detect-model-state').textContent = model.reason;
   $('#detect-model-state').classList.toggle('ready', model.ready);
-  $('#guide-model-status').textContent = model.ready ? '已就绪 · 本机 CPU 推理' : '不可用，请检查模型配置';
+  $('#guide-model-status').textContent = model.ready ? (local ? '已就绪 · 本机 CPU 推理' : '已就绪 · 服务器 CPU 推理') : '不可用，请检查模型配置';
   $('#guide-model-status').classList.toggle('success-text', model.ready);
   $('#class-chips').innerHTML = state.health.classes.map(item => `<span>${escapeHTML(item.name)}</span>`).join('');
   $('#guide-classes').innerHTML = state.health.classes.map(item => `<div class="class-detail"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.key)}</span></div>`).join('');
@@ -104,7 +111,7 @@ async function uploadFiles(files) {
   const result = await api('/api/images', { method: 'POST', body: data });
   state.selected.push(...result.images);
   renderSelection();
-  notify(`已导入 ${result.images.length} 张图片。${state.health.model.ready ? '可以开始检测。' : '真实模型尚未启用，图片已保存在本机；可先体验标注样例。'}`);
+  notify(`已导入 ${result.images.length} 张图片。${state.health.model.ready ? '可以开始检测。' : '真实模型尚未启用，图片已导入；可先体验标注样例。'}`);
 }
 
 async function runDemo() {
@@ -227,4 +234,4 @@ dropZone.addEventListener('drop', event => { const files = [...event.dataTransfe
 window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
 $('#today').textContent = new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' });
 navigate(location.hash.slice(1));
-refresh().catch(error => notify(`无法连接本机服务：${error.message}`, true));
+refresh().catch(error => notify(`无法连接检测服务：${error.message}`, true));

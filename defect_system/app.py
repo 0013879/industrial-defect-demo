@@ -31,7 +31,7 @@ class ReviewRequest(BaseModel):
     expected_revision: int = Field(ge=0)
 
 
-def create_app(data_dir=None, detector=None):
+def create_app(data_dir=None, detector=None, *, public_demo=False):
     store = Store(data_dir or PROJECT / 'data')
     store.recover_interrupted()
     detector = detector if detector is not None else LocalDetector(PROJECT / 'model_config.json')
@@ -110,9 +110,13 @@ def create_app(data_dir=None, detector=None):
         finally:
             lock.release()
 
+    @app.get('/assets/inspection-surface.jpg')
+    def inspection_surface():
+        return FileResponse(PROJECT / 'assets' / 'samples' / 'scratches_1.jpg', media_type='image/jpeg')
+
     @app.get('/api/health')
     def health():
-        return {'name': app.title, 'version': 'V1.0', 'model': detector.status(), 'local_only': True, 'classes': CLASSES}
+        return {'name': app.title, 'version': 'V1.0', 'model': detector.status(), 'local_only': not public_demo, 'classes': CLASSES}
 
     @app.get('/api/images')
     def images():

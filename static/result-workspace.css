@@ -2,3 +2,9 @@
 @media(max-width:1150px){.retest-panel{align-items:flex-start;flex-direction:column}.retest-controls{width:100%;justify-content:flex-end}}
 @media(max-width:600px){.result-toolbar{align-items:stretch;flex-direction:column;padding:12px}.result-filters{gap:9px;justify-content:space-between}.result-filters label{flex:1;min-width:0}.result-filters select,.result-filters input{width:100%}.image-canvas-wrap{padding:6px}.image-frame figcaption{font-size:9px;padding:8px}.result-title-row{align-items:flex-start}.result-title-row h3{font-size:12px}.processing-facts{gap:7px 12px}.review-editor{padding:13px}.review-actions{align-items:flex-end}.retest-controls{flex-wrap:wrap;justify-content:flex-start}.viewer-heading{padding:15px}.viewer-toolbar{padding:11px 15px;gap:10px}.viewer-scroll{padding:0 10px 12px}#result-image-dialog{width:calc(100vw - 16px);max-height:94vh}.viewer-heading h2{font-size:12px}.viewer-toolbar>span{font-size:10px}#viewer-canvas .image-canvas-wrap{padding:6px}}
 @media(prefers-reduced-motion:reduce){#viewer-canvas{transition:none}}
+
+.box-table tbody tr { cursor: pointer; }
+.box-table tbody tr:hover td { background: #eef4ff; }
+.box-table tbody tr.focused-row td { background: #fff4cd; }
+.box-table .box-locate[aria-pressed="true"] { color: #6b490b; background: #ffe58a; }
+.box-marker.active .box-outline { stroke-width: 4px; fill: #ffe36c38; }
