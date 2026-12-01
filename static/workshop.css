@@ -439,3 +439,41 @@ body.in-workshop { background: #081321; }
   .guide-reference, .guide-reference-notes .roadmap-list { grid-template-columns: minmax(0,1fr); }
   .guide-reference-section:first-child { border-right: 0; border-bottom: 1px solid #d1dada; }
 }
+
+.workshop .workshop-ports a {
+  transform-origin: center bottom;
+}
+.workshop .workshop-ports a > :is(span,small) { display: none; }
+.workshop .workshop-ports a:is(:hover,:focus-visible) > :is(span,small) { display: block; }
+@media(min-width:680px) {
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a {
+    position: absolute; inset: auto; left: var(--anchor-x,50%); top: var(--anchor-y,75%);
+    min-width: 92px; padding: 7px 9px;
+    transform: translate(-50%,calc(-100% - 15px));
+    text-align: center; white-space: nowrap;
+  }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a::after {
+    content: ""; height: 15px; top: 100%; left: 50%; border-left: 1px solid currentColor;
+  }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a:is(:hover,:focus-visible) {
+    z-index: 6;
+    transform: translate(-50%,calc(-100% - 15px)) scale(1.08);
+  }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a > :is(span,small) {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    min-width: 150px; padding: 7px 9px; background: #203743; color: #edf4f5;
+    border: 1px solid #78939c; white-space: normal; text-align: left;
+  }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a > span { display: none; }
+}
+@media(hover:none) {
+  .workshop .workshop-ports a > :is(span,small) { display: block; }
+}
+@media(min-width:680px) and (hover:none) {
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a > :is(span,small) { display: none; }
+}
+@media(min-width:680px) and (prefers-reduced-motion:reduce) {
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a:is(:hover,:focus-visible) {
+    transform: translate(-50%,calc(-100% - 15px));
+  }
+}
