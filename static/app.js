@@ -157,9 +157,19 @@ function renderAnalysis() {
   const results = tasks.flatMap(task => task.results).filter(result => result.status === 'completed');
   const boxes = results.flatMap(result => result.boxes);
   const counts = state.health.classes.map(item => ({ ...item, count: boxes.filter(box => box.class_id === item.id).length }));
-  $('#analysis-metrics').innerHTML = metric('任务数量', tasks.length, sourceName(mode), 'grid') + metric('成功处理图片', results.length, '按任务累计，同图可重复处理', 'scan') + metric(mode === 'annotation_demo' ? '人工标注框' : '缺陷框数量', boxes.length, '每个框计为一处缺陷', 'chart') + metric('涉及缺陷类别', counts.filter(item => item.count).length, '当前支持六类钢材表面缺陷', 'book');
+  const readouts = [
+    ['检测任务', tasks.length], ['成功处理图片', results.length],
+    [mode === 'annotation_demo' ? '人工标注框' : '检出缺陷框', boxes.length],
+    ['检出类别', counts.filter(item => item.count).length],
+  ];
+  $('#analysis-metrics').innerHTML = readouts.map(([label,value]) =>
+    `<div class="analysis-readout"><span>${label}</span><strong>${value}</strong></div>`).join('');
   const max = Math.max(1, ...counts.map(item => item.count));
-  $('#class-chart').innerHTML = counts.map(item => `<button type="button" class="chart-row category-drilldown" data-history-category="${item.id}" ${item.count ? "" : "disabled"} aria-label="查看${escapeHTML(item.name)}任务，${item.count} 个框"><span>${escapeHTML(item.name)}</span><span class="chart-track"><span class="chart-fill" style="width:${item.count / max * 100}%"></span></span><span class="chart-value">${item.count}</span></button>`).join('') + (!boxes.length ? '<p class="small-note">当前来源暂无缺陷数据。标注样例请切换统计来源查看。</p>' : '');
+  $('#class-chart').innerHTML = counts.map(item =>
+    `<button type="button" class="chart-row category-drilldown" data-history-category="${item.id}" ${item.count ? '' : 'disabled'} aria-label="查看${escapeHTML(item.name)}任务，${item.count} 个框"><span>${escapeHTML(item.name)}</span><span class="chart-track"><span class="chart-fill" style="width:${item.count / max * 100}%"></span></span><span class="chart-value">${item.count}</span></button>`).join('');
+  $('#analysis-empty').hidden = boxes.length > 0;
+  $('#analysis-empty-message').textContent = tasks.length ? '当前来源暂无缺陷框。' : '当前来源暂无检测任务。';
+  $('#analysis-start').textContent = mode === 'annotation_demo' ? '查看人工标注样例' : '使用示例图片检测';
   $('#analysis-context').textContent = `当前来源：${sourceName(mode)}。${mode === 'annotation_demo' ? '这些是人工标注统计，不是模型评测结果。' : '这些是检测数量统计，不是准确率或召回率评测。'}`;
 }
 
@@ -250,6 +260,14 @@ $('#load-sample-images').addEventListener('click', () => perform(async () => {
 }, '正在导入示例图片…'));
 $('#threshold').addEventListener('input', event => $('#threshold-value').textContent = Number(event.target.value).toFixed(2));
 $('#analysis-mode').addEventListener('change', renderAnalysis);
+$('#analysis-start').addEventListener('click', () => {
+  if ($('#analysis-mode').value === 'annotation_demo') {
+    runDemo();
+  } else {
+    navigate('detection');
+    $('#load-sample-images').click();
+  }
+});
 $('#history-search').addEventListener('input', renderHistory);
 for (const id of ['history-mode', 'history-status', 'history-review', 'history-from', 'history-to', 'history-category']) {
   $(`#${id}`).addEventListener('change', renderHistory);

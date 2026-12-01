@@ -8,14 +8,14 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 12V8h5m6 0h5v5m0 6v5h-5m-6 0H8v-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
-  <link rel="stylesheet" href="/static/workshop.css?v=1">
+  <link rel="stylesheet" href="/static/workshop.css?v=2">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
   <script defer src="/static/result-logic.js"></script>
   <script defer src="/static/result-workspace.js?v=workbench1"></script>
   <script defer src="/static/history-filters.js?v=2"></script>
-  <script defer src="/static/app.js?v=workshop1"></script>
+  <script defer src="/static/app.js?v=workshop2"></script>
   <script defer src="/static/effects.js"></script>
-  <script defer src="/static/workshop.js?v=1"></script>
+  <script defer src="/static/workshop.js?v=2"></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -35,7 +35,7 @@
     <button type="button" id="workshop-motion" aria-pressed="false">暂停动效</button>
   </header>
   <div class="workshop-intro">
-    <h1 id="workshop-title" tabindex="-1">工业视觉</h1>
+    <h1 id="workshop-title" tabindex="-1" data-title="工业视觉"><span>工业视觉</span></h1>
     <button type="button" id="workshop-enter">进入工作空间 <span aria-hidden="true">↗</span></button>
   </div>
   <nav id="workshop-stations" aria-label="质检车间设备" hidden>
@@ -104,7 +104,18 @@
 
     <section class="page" id="page-analysis" hidden>
       <div class="page-heading"><div><div class="eyebrow">ANALYTICS</div><h1>统计分析</h1><p>按实际存储的任务统计，区分图片数量与缺陷框数量。</p></div><label class="inline-label">统计来源<select id="analysis-mode" class="input"><option value="inference">真实模型检测</option><option value="annotation_demo">标注样例演示</option></select></label></div>
-      <div class="metric-grid" id="analysis-metrics"></div><div class="analysis-grid"><article class="panel"><div class="panel-heading"><h2>缺陷类别分布</h2><span class="pill">点击类别查看任务</span></div><div id="class-chart"></div></article><article class="panel"><div class="panel-heading"><h2>数据口径</h2></div><ul class="explanation-list"><li>每张图片可能包含多个缺陷框。</li><li>默认只统计真实模型成功处理的图片。</li><li>标注演示是人工标注，不代表模型效果。</li><li>失败图片不计入成功检测图片数。</li><li>未检出缺陷不等同于产品合格。</li></ul><div id="analysis-context" class="info-line"></div></article></div>
+      <section class="analysis-console" aria-labelledby="analysis-console-title">
+        <div class="analysis-console-head"><h2 id="analysis-console-title">缺陷分布</h2><span>单位：框</span></div>
+        <div class="analysis-readouts" id="analysis-metrics"></div>
+        <div class="analysis-chart-area">
+          <div id="class-chart"></div>
+          <div class="analysis-empty" id="analysis-empty" hidden>
+            <p id="analysis-empty-message"></p>
+            <button type="button" class="button" id="analysis-start">使用示例图片检测</button>
+          </div>
+        </div>
+        <details class="analysis-method"><summary>统计口径</summary><p>按任务累计成功处理的图片，同一张图片可以重复检测。单张图可出现多个缺陷框。未检出缺陷的图片仍需结合原图复核。</p><p id="analysis-context"></p></details>
+      </section>
     </section>
 
     <section class="page" id="page-history" hidden>

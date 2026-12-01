@@ -18,11 +18,19 @@
 
   function motionEnabled() { return !paused && !reduced.matches; }
 
+  function turnTitle() {
+    const enabled = motionEnabled() && !inStations;
+    entry.style.setProperty('--title-rx', (enabled ? -pointerY * 11 : 0) + 'deg');
+    entry.style.setProperty('--title-ry', (enabled ? pointerX * 19 : 0) + 'deg');
+    entry.style.setProperty('--title-light', (enabled ? 50 + pointerX * 38 : 50) + '%');
+  }
+
   function syncMotion() {
     motion.disabled = reduced.matches;
     motion.textContent = reduced.matches ? '已减少动效' : paused ? '开启动效' : '暂停动效';
     motion.setAttribute('aria-pressed', String(paused));
     if (!motionEnabled() && outgoing) finishTravel();
+    turnTitle();
     view?.update();
   }
 
@@ -34,6 +42,7 @@
     stations.hidden = !inStations;
     for (const link of links) link.classList.remove('is-target');
     pointerX = pointerY = 0;
+    turnTitle();
     if (!entry.hidden && !loading && !view) {
       loading = import('/static/vendor/three/three.module.min.js')
         .then(createScene)
@@ -82,10 +91,12 @@
     const bounds = entry.getBoundingClientRect();
     pointerX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
     pointerY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
+    turnTitle();
     view?.point(event.clientX, event.clientY);
   });
   entry.addEventListener('pointerleave', () => {
     pointerX = pointerY = 0;
+    turnTitle();
     hovered = null;
     entry.classList.remove('has-device-hover');
   });
@@ -178,15 +189,15 @@
     }
     for (const z of [-.92,.92]) box(line,0,.84,z,8.55,.17,.12,enamel);
     for (const z of [-1.05,1.05]) {
-      box(line,0,1.57,z,.39,2.27,.36,enamel);
+      box(line,0,1.72,z,.52,2.55,.48,enamel);
       box(line,0,.44,z,.67,.18,.51,black);
     }
-    box(line,0,2.72,0,.66,.37,2.49,iron);
-    box(line,0,2.46,0,.49,.27,1.48,edge);
-    box(line,0,2.29,0,.11,.04,1.41,screen);
-    const beam=box(line,0,1.59,0,.035,1.4,1.41,scan);
+    box(line,0,3.03,0,.92,.48,2.68,iron);
+    box(line,0,2.66,0,.66,.31,1.55,edge);
+    box(line,0,2.49,0,.14,.04,1.41,screen);
+    const beam=box(line,0,1.71,0,.035,1.57,1.41,scan);
     const sheet=box(line,-1,.92,0,2.05,.062,1.22,edge);
-    box(line,0,2.75,1.1,.22,.08,.13,orange);
+    box(line,0,3.10,1.12,.26,.1,.15,orange);
 
     const console = device('overview',-4.5,-2.4);
     box(console,0,.56,0,1.6,.8,.67,iron);
@@ -227,6 +238,25 @@
     const look = new T.Vector3();
     const desiredLook = new T.Vector3();
     const desiredPosition = new T.Vector3();
+    const projected = new T.Vector3();
+    const stationAnchors = {
+      overview: [-.35,1.42,0], detection:[0,3.15,.9],
+      analysis:[.2,2.35,0], history:[.35,1.5,.45], guide:[-.3,1.5,.25],
+    };
+
+    function projectStations() {
+      const width = canvasHost.clientWidth, height = canvasHost.clientHeight;
+      if (!inStations || width < 820 || !height) return;
+      camera.updateMatrixWorld();
+      for (const link of links) {
+        const id = link.dataset.station;
+        projected.set(...stationAnchors[id]).add(targets.get(id).group.position).project(camera);
+        const x = (projected.x + 1) * width / 2;
+        const y = (1 - projected.y) * height / 2;
+        link.style.setProperty('--anchor-x', Math.max(75, Math.min(width - 75, x)) + 'px');
+        link.style.setProperty('--anchor-y', Math.max(145, Math.min(height - 72, y)) + 'px');
+      }
+    }
     camera.position.set(10,7,12);
     let frame = 0;
     let last = 0;
@@ -273,6 +303,7 @@
       camera.position.lerp(desiredPosition,blend);
       look.lerp(desiredLook,blend);
       camera.lookAt(look);
+      projectStations();
       if (animate) {
         sheet.position.x = -3.15 + ((now/4300)%1)*6.3;
         beam.material.opacity=.17+(Math.sin(now/370)+1)*.065;
