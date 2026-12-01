@@ -10,12 +10,13 @@
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
   <link rel="stylesheet" href="/static/workshop.css?v=8">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
+  <link rel="stylesheet" href="/static/console-theme.css?v=1">
   <script defer src="/static/result-logic.js"></script>
   <script defer src="/static/result-workspace.js?v=workbench1"></script>
   <script defer src="/static/history-filters.js?v=2"></script>
-  <script defer src="/static/app.js?v=workshop4"></script>
-  <script defer src="/static/effects.js"></script>
-  <script defer src="/static/workshop.js?v=8"></script>
+  <script defer src="/static/app.js?v=twin1"></script>
+  <script defer src="/static/effects.js?v=twin1"></script>
+  <script defer src="/static/workshop.js?v=twin1"></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,22 +32,23 @@
   <div id="workshop-canvas" class="workshop-canvas" aria-hidden="true"></div>
   <div class="workshop-shade"></div>
   <header class="workshop-bar">
-    <span>钢材表面质检系统</span>
+    <div class="workshop-brand"><strong>工业视觉</strong><span>钢材表面检测生产线</span></div>
+    <span class="workshop-status" id="workshop-status" role="status">正在检查模型</span>
     <button type="button" id="workshop-motion" aria-pressed="false">暂停动效</button>
   </header>
   <div class="workshop-intro">
     <h1 id="workshop-title">工业视觉</h1>
   </div>
   <button type="button" id="workshop-enter" aria-label="进入质检车间"></button>
-  <div class="station-preview" id="station-preview" aria-hidden="true"><strong></strong><span></span></div>
+  <div class="station-space-label" id="station-space-label" aria-hidden="true" hidden></div>
   <nav id="workshop-stations" aria-label="质检车间设备" hidden>
     <h2 tabindex="-1">质检车间</h2>
     <div class="workshop-ports">
-      <a href="#overview" data-station="overview"><strong>中央控制台</strong><span>系统概览</span><small>查看模型状态和最近任务。</small></a>
-      <a href="#detection" data-station="detection"><strong>钢板扫描架</strong><span>缺陷检测</span><small>导入钢材图片，定位表面缺陷。</small></a>
-      <a href="#analysis" data-station="analysis"><strong>质检监控屏</strong><span>统计分析</span><small>查看缺陷类别和检测数量。</small></a>
-      <a href="#history" data-station="history"><strong>档案柜</strong><span>历史记录</span><small>筛选任务、复核结果和下载报告。</small></a>
-      <a href="#guide" data-station="guide"><strong>操作终端</strong><span>使用说明</span><small>了解检测、复核和导出步骤。</small></a>
+      <a href="#overview" data-station="overview"><div class="station-card-top"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span class="station-index">01</span></div><strong>中央控制台</strong><span class="station-en" lang="en">CONTROL</span><small>查看模型状态和最近任务。</small><span class="station-arrow" aria-hidden="true">↗</span></a>
+      <a href="#detection" data-station="detection"><div class="station-card-top"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg><span class="station-index">02</span></div><strong>钢板扫描架</strong><span class="station-en" lang="en">INSPECTION</span><small>导入钢材图片，定位表面缺陷。</small><span class="station-arrow" aria-hidden="true">↗</span></a>
+      <a href="#analysis" data-station="analysis"><div class="station-card-top"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span class="station-index">03</span></div><strong>质检监控屏</strong><span class="station-en" lang="en">ANALYTICS</span><small>查看缺陷类别和检测数量。</small><span class="station-arrow" aria-hidden="true">↗</span></a>
+      <a href="#history" data-station="history"><div class="station-card-top"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span class="station-index">04</span></div><strong>档案柜</strong><span class="station-en" lang="en">HISTORY</span><small>筛选任务、复核结果和下载报告。</small><span class="station-arrow" aria-hidden="true">↗</span></a>
+      <a href="#guide" data-station="guide"><div class="station-card-top"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span class="station-index">05</span></div><strong>操作终端</strong><span class="station-en" lang="en">GUIDE</span><small>了解检测、复核和导出步骤。</small><span class="station-arrow" aria-hidden="true">↗</span></a>
     </div>
   </nav>
   <noscript><p>请启用 JavaScript 以使用质检工作空间。</p></noscript>
@@ -76,7 +78,7 @@
           <div class="scene-rig"><div class="scene-world"><div class="stage-grid"></div><div class="scanner-base"></div><div class="stage-shadow"></div><div class="steel-assembly"><div class="steel-edge edge-front"></div><div class="steel-edge edge-right"></div><div class="steel-surface"><div class="surface-grain"></div><svg class="surface-defects" viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true"><rect class="defect-outline" x="25" y="11" width="18" height="160" rx="2"/><rect class="defect-outline second" x="7" y="183" width="10" height="13" rx="2"/></svg><div class="surface-corner corner-tl"></div><div class="surface-corner corner-tr"></div><div class="surface-corner corner-bl"></div><div class="surface-corner corner-br"></div><div class="scan-band"></div><div class="scan-line"></div></div></div><div class="stage-axis axis-x"></div><div class="stage-axis axis-y"></div></div></div>
           <div class="scene-callout callout-top"><span class="callout-dot"></span><div>缺陷定位<small>SURFACE DETAIL</small></div></div><div class="scene-callout callout-bottom"><svg class="icon"><use href="#i-scan"/></svg><div>图像分析工作台<small>INSPECTION WORKSPACE</small></div></div><div class="scene-caption"><span></span> 钢材样例 · 人工标注参考</div>
         </div></div>
-        <div class="hero-bottom"><span>01 — 导入图像</span><i></i><span>02 — 查看缺陷</span><i></i><span>03 — 分析归档</span><b>PRECISION IN EVERY DETAIL</b></div>
+        <ol class="hero-bottom overview-flow" aria-label="检测流程"><li>导入图像</li><li>查看缺陷</li><li>分析归档</li></ol>
       </div>
       <div class="metric-grid" id="overview-metrics"></div>
       <div class="overview-grid">

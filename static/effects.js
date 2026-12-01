@@ -2,7 +2,7 @@
 
 // The visual stage is decorative. It never changes task or model state.
 (() => {
-  const toggle = document.getElementById('motion-toggle');
+  const toggles = document.querySelectorAll('#motion-toggle, #workshop-motion');
   const scene = document.getElementById('inspection-scene');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const precise = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -11,10 +11,13 @@
 
   function updateMotion() {
     document.body.classList.toggle('motion-off', paused || reduced.matches);
-    toggle.disabled = reduced.matches;
-    toggle.setAttribute('aria-pressed', String(!paused && !reduced.matches));
-    toggle.innerHTML = reduced.matches ? '已减少动效' : paused ? '开启动效 <span aria-hidden="true">▷</span>' : '暂停动效 <span aria-hidden="true">Ⅱ</span>';
+    for (const toggle of toggles) {
+      toggle.disabled = reduced.matches;
+      toggle.setAttribute('aria-pressed', String(paused));
+      toggle.textContent = reduced.matches ? '已减少动效' : paused ? '开启动效' : '暂停动效';
+    }
     if (paused || reduced.matches) resetTilt();
+    document.dispatchEvent(new Event('inspection-motion-change'));
   }
 
   function resetTilt() {
@@ -22,7 +25,8 @@
     scene.style.setProperty('--scene-y', '0deg');
   }
 
-  toggle.addEventListener('click', () => {
+  window.InspectionMotion = { enabled: () => !paused && !reduced.matches };
+  for (const toggle of toggles) toggle.addEventListener('click', () => {
     paused = !paused;
     try { localStorage.setItem('inspection-motion-paused', String(paused)); } catch { /* No persistence without storage. */ }
     updateMotion();

@@ -46,7 +46,7 @@ function navigate(page) {
   const entry = $('#workshop');
   entry.hidden = !workshop;
   document.body.classList.toggle('in-workshop', workshop);
-  entry.dispatchEvent(new CustomEvent('workshop-route', {detail: {active: workshop, stations: page === 'stations'}}));
+  entry.dispatchEvent(new CustomEvent('workshop-route', {detail: {active: workshop, stations: page === 'stations' || page === 'workshop'}}));
   if (workshop) {
     window.scrollTo({top: 0, behavior: 'instant'});
     return;
@@ -78,12 +78,16 @@ async function refresh() {
   [state.health, state.overview, state.tasks] = await Promise.all([api('/api/health'), api('/api/overview'), api('/api/tasks')]);
   const data = state.overview;
   $('#overview-metrics').innerHTML = metric('检测任务', data.real_tasks, '仅统计真实模型任务', 'grid') + metric('已检测图片', data.real_images, '真实模型成功处理的图片', 'scan') + metric('检出缺陷框', data.real_boxes, '一张图片可包含多个缺陷', 'chart') + metric('标注演示任务', data.demo_tasks, '独立记录，不计入模型结果', 'clock');
-  $('#recent-tasks').innerHTML = taskTable(data.recent_tasks);
+  $('#recent-tasks').innerHTML = data.recent_tasks.length ? taskTable(data.recent_tasks) :
+    `<div class="empty overview-empty">${icon('scan')}<h3>还没有检测任务</h3><p>开始检测后，可以在这里打开结果和复核记录。</p><button type="button" class="button primary" data-go="detection">开始检测</button></div>`;
   const local = state.health.local_only;
   $('#history-storage').textContent = local ? '任务和结果保存在本机。' : '本会话可查看任务和复核备注，服务重启后清空。请及时下载报告。';
   $('#guide-runtime').textContent = local ? '本机 CPU · 无需上传云端' : '服务器 CPU · 图片上传至演示服务';
   $('#guide-storage').textContent = local ? '任务和图片保存在本机。CSV 和 HTML 报告均可下载。' : '上传图片、任务和复核备注在服务端临时保存。请及时下载 CSV 和 HTML 报告。';
   const model = state.health.model;
+  const workshopStatus = $('#workshop-status');
+  workshopStatus.textContent = model.ready ? '模型已就绪' : '模型不可用';
+  workshopStatus.dataset.state = model.ready ? 'ready' : 'unavailable';
   $('#model-pill').textContent = model.ready ? '模型已就绪' : '模型不可用';
   $('#model-pill').className = `pill ${model.ready ? 'green' : 'amber'}`;
   $('#model-reason').textContent = model.reason;
@@ -284,4 +288,8 @@ const dropZone = $('#upload-button');
 dropZone.addEventListener('drop', event => { const files = [...event.dataTransfer.files]; perform(() => uploadFiles(files), '正在验证并导入图片…'); });
 window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
 navigate(location.hash.slice(1));
-refresh().catch(error => notify(`无法连接检测服务：${error.message}`, true));
+refresh().catch(error => {
+  $('#workshop-status').textContent = '服务连接失败';
+  $('#workshop-status').dataset.state = 'unavailable';
+  notify(`无法连接检测服务：${error.message}`, true);
+});
