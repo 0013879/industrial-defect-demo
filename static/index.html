@@ -8,14 +8,14 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 12V8h5m6 0h5v5m0 6v5h-5m-6 0H8v-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
-  <link rel="stylesheet" href="/static/workshop.css?v=2">
+  <link rel="stylesheet" href="/static/workshop.css?v=3">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
   <script defer src="/static/result-logic.js"></script>
   <script defer src="/static/result-workspace.js?v=workbench1"></script>
   <script defer src="/static/history-filters.js?v=2"></script>
   <script defer src="/static/app.js?v=workshop2"></script>
   <script defer src="/static/effects.js"></script>
-  <script defer src="/static/workshop.js?v=2"></script>
+  <script defer src="/static/workshop.js?v=3"></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -35,9 +35,9 @@
     <button type="button" id="workshop-motion" aria-pressed="false">暂停动效</button>
   </header>
   <div class="workshop-intro">
-    <h1 id="workshop-title" tabindex="-1" data-title="工业视觉"><span>工业视觉</span></h1>
-    <button type="button" id="workshop-enter">进入工作空间 <span aria-hidden="true">↗</span></button>
+    <h1 id="workshop-title">工业视觉</h1>
   </div>
+  <button type="button" id="workshop-enter" aria-label="进入质检车间"></button>
   <nav id="workshop-stations" aria-label="质检车间设备" hidden>
     <h2 tabindex="-1">质检车间</h2>
     <div class="workshop-ports">
@@ -50,20 +50,19 @@
   </nav>
   <noscript><p>请启用 JavaScript 以使用质检工作空间。</p></noscript>
 </section>
-<aside class="sidebar">
+<header class="app-masthead">
   <a href="#workshop" class="brand" aria-label="返回质检车间"><span class="brand-mark"><svg class="icon"><use href="#i-scan"/></svg></span><span>工业视觉<span class="brand-sub">SURFACE INSPECTION</span></span></a>
-  <div class="nav-caption">工作空间</div>
   <nav aria-label="主要导航">
     <button class="nav-item active" data-page="overview"><svg class="icon"><use href="#i-grid"/></svg>系统概览</button>
-    <button class="nav-item" data-page="detection"><svg class="icon"><use href="#i-scan"/></svg>缺陷检测<span class="nav-tag">核心</span></button>
+    <button class="nav-item" data-page="detection"><svg class="icon"><use href="#i-scan"/></svg>缺陷检测</button>
     <button class="nav-item" data-page="analysis"><svg class="icon"><use href="#i-chart"/></svg>统计分析</button>
     <button class="nav-item" data-page="history"><svg class="icon"><use href="#i-clock"/></svg>历史记录</button>
     <button class="nav-item" data-page="guide"><svg class="icon"><use href="#i-book"/></svg>使用说明</button>
   </nav>
-  <div class="sidebar-bottom"><span class="local-dot"></span><span id="workspace-mode">检测工作空间</span><div id="workspace-storage">V1.0</div></div>
-</aside>
+  <a class="workshop-return" href="#workshop">返回车间 ↗</a>
+</header>
 <div class="workspace">
-  <header class="topbar"><div>工业表面缺陷检测与分析系统 <span class="version">V1.0</span></div><div class="topbar-right"><a class="workshop-return" href="#workshop">返回车间</a> <span class="topbar-divider"></span><time id="today"></time></div></header>
+  <div class="workspace-status"><span id="workspace-mode">检测工作空间</span><span id="workspace-storage">V1.0</span><time id="today"></time></div>
   <main id="main">
     <div class="breadcrumb">工作空间 <span>/</span> <span id="breadcrumb-current">系统概览</span></div>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>

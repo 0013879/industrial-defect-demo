@@ -5,6 +5,7 @@
   const canvasHost = document.getElementById('workshop-canvas');
   const stations = document.getElementById('workshop-stations');
   const motion = document.getElementById('workshop-motion');
+  const enter = document.getElementById('workshop-enter');
   const links = [...stations.querySelectorAll('[data-station]')];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = false;
@@ -20,8 +21,8 @@
 
   function turnTitle() {
     const enabled = motionEnabled() && !inStations;
-    entry.style.setProperty('--title-rx', (enabled ? -pointerY * 11 : 0) + 'deg');
-    entry.style.setProperty('--title-ry', (enabled ? pointerX * 19 : 0) + 'deg');
+    entry.style.setProperty('--title-rx', (enabled ? -pointerY * 7 : 0) + 'deg');
+    entry.style.setProperty('--title-ry', (enabled ? pointerX * 11 : 0) + 'deg');
     entry.style.setProperty('--title-light', (enabled ? 50 + pointerX * 38 : 50) + '%');
   }
 
@@ -40,6 +41,7 @@
     entry.classList.remove('is-travelling', 'has-device-hover');
     entry.classList.toggle('is-stations', inStations);
     stations.hidden = !inStations;
+    enter.hidden = inStations;
     for (const link of links) link.classList.remove('is-target');
     pointerX = pointerY = 0;
     turnTitle();
@@ -79,7 +81,7 @@
     inStations = event.detail.stations;
     syncRoute();
   });
-  document.getElementById('workshop-enter').addEventListener('click', () => {
+  enter.addEventListener('click', () => {
     location.hash = 'stations';
     requestAnimationFrame(() => stations.querySelector('h2').focus({preventScroll:true}));
   });
@@ -246,7 +248,7 @@
 
     function projectStations() {
       const width = canvasHost.clientWidth, height = canvasHost.clientHeight;
-      if (!inStations || width < 820 || !height) return;
+      if (!inStations || width < 680 || !height) return;
       camera.updateMatrixWorld();
       for (const link of links) {
         const id = link.dataset.station;

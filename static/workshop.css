@@ -229,3 +229,97 @@ body.in-workshop { background: #081321; }
   .analysis-readouts { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .analysis-readout:nth-child(2) { border-right: 0; }
 }
+
+/* The opening is one hit area. Motion controls sit above it. */
+#workshop-enter {
+  position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; cursor: pointer;
+}
+#workshop-enter[hidden] { display: none; }
+#workshop-enter:focus-visible { outline-offset: -6px; }
+.workshop-bar { position: relative; z-index: 2; pointer-events: none; }
+.workshop-bar button { pointer-events: auto; }
+.workshop-intro h1 {
+  color: #d1dde2;
+  letter-spacing: .07em;
+  font-weight: 750;
+  text-shadow: 0 1px #91a3ae, 0 2px #71848f, 0 3px #536674, 0 6px 17px #07101b;
+}
+.workshop-intro h1::before { content: none; }
+.workshop-ports { display: flex; flex-wrap: wrap; column-gap: 20px; row-gap: 4px; }
+.workshop-ports a {
+  padding: 7px 2px; gap: 2px; color: #e5eef3; background: none;
+  border: 0; border-bottom: 1px solid #6d8590; border-radius: 0; box-shadow: none;
+}
+.workshop-ports a:is(:hover,:focus-visible,.is-target) { background: #28414b; }
+.workshop-ports a[data-station="detection"] { color: #f0c38f; border-color: #e1aa6d; }
+@media(min-width:680px) {
+  .workshop.workshop-3d:not(.workshop-static) #workshop-stations { pointer-events: none; }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a {
+    position: absolute; z-index: 2; top: var(--anchor-y, 75%); left: var(--anchor-x, 50%);
+    transform: translate(-50%,calc(-100% - 15px)); pointer-events: auto;
+    padding: 3px 5px; white-space: nowrap; background: #0f1c26df;
+    border-radius: 0; box-shadow: none;
+  }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a::after {
+    content: ""; position: absolute; left: 50%; top: 100%; height: 15px;
+    border-left: 1px solid currentColor;
+  }
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a[data-station="detection"] {
+    z-index: 3; background: #382918;
+  }
+}
+
+/* Shared workbench structure: one full-width header and a single content column. */
+.in-workshop .app-masthead { display: none; }
+.app-masthead {
+  display: flex; align-items: center; gap: 26px; padding: 0 max(20px,4vw);
+  min-height: 64px; background: #192933; color: #e6eff1;
+  border-bottom: 1px solid #657784;
+}
+.app-masthead .brand { flex: 0 0 auto; margin: 0; padding: 0; color: inherit; }
+.app-masthead .brand-mark { width: 30px; height: 30px; border-radius: 3px; }
+.app-masthead .brand-sub { display: none; }
+.app-masthead nav { display: flex; align-items: stretch; gap: 15px; }
+.app-masthead .nav-item {
+  width: auto; height: 62px; margin: 0; gap: 6px; padding: 0 5px;
+  white-space: nowrap; border-radius: 0; border-bottom: 2px solid transparent;
+}
+.app-masthead .nav-item:is(.active,:hover) {
+  background: transparent; border-bottom-color: #e1b47c; box-shadow: none;
+  color: #fff;
+}
+.app-masthead .workshop-return { margin-left: auto; font-size: 12px; }
+.workspace { margin-left: 0; background: #eef1ef; }
+.workspace::before { display: none; }
+.workspace-status {
+  display: flex; gap: 12px; padding: 8px max(20px,4vw); border-bottom: 1px solid #ccd5d8;
+  font-size: 11px; color: #4d5c63; background: #e3e9e8;
+}
+.workspace-status time { margin-left: auto; }
+.workspace #main { max-width: 1530px; margin-inline: auto; }
+.workspace .panel { border-radius: 3px; box-shadow: none; border-color: #c9d4d8; }
+.workspace .breadcrumb { border-bottom: 1px solid #cbd4d5; padding-bottom: 9px; }
+.workspace .page-heading .eyebrow { display: none; }
+.workspace .page-heading h1 { color: #1d2d35; }
+.workspace .metric-grid {
+  gap: 0; background: #f7f9f8; border: 1px solid #c9d4d8; border-radius: 3px;
+}
+.workspace .metric {
+  margin: 0; border: 0; border-right: 1px solid #c9d4d8;
+  border-radius: 0; box-shadow: none; background: none;
+}
+.workspace .metric:last-child { border-right: 0; }
+.workspace .detection-grid { gap: 0; }
+.workspace .detection-grid .input-panel { border-right: 0; }
+@media(max-width:980px) {
+  .app-masthead { flex-wrap: wrap; gap: 0 16px; padding-top: 9px; }
+  .app-masthead nav { order: 3; flex: 1 0 100%; overflow-x: auto; gap: 12px; }
+  .app-masthead .nav-item { height: 41px; }
+  .workspace .detection-grid .input-panel { border-right: 1px solid #c9d4d8; }
+}
+@media(max-width:480px) {
+  .app-masthead nav { gap: 6px; }
+  .app-masthead .nav-item { padding-inline: 3px; font-size: 11px; }
+  .app-masthead .nav-item .icon { display: none; }
+}
