@@ -208,6 +208,10 @@ $('#load-sample-images').addEventListener('click', () => perform(async () => {
 $('#threshold').addEventListener('input', event => $('#threshold-value').textContent = Number(event.target.value).toFixed(2));
 $('#analysis-mode').addEventListener('change', renderAnalysis);
 $('#history-search').addEventListener('input', renderHistory);
+const today = HistoryFilters.calendarDay();
+$('#history-from').value = today;
+$('#history-to').value = today;
+
 for (const id of ['history-mode', 'history-status', 'history-review', 'history-from', 'history-to']) {
   $(`#${id}`).addEventListener('change', renderHistory);
 }
