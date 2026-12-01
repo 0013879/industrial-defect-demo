@@ -132,7 +132,7 @@
   function createScene(T) {
     const renderer = new T.WebGLRenderer({antialias:true, alpha:false});
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    renderer.setClearColor(0x101c27);
+    renderer.setClearColor(0x0b1720);
     canvasHost.append(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', () => {
       view = null;
@@ -140,27 +140,71 @@
       if (outgoing) finishTravel();
     });
     const scene = new T.Scene();
-    scene.fog = new T.FogExp2(0x101c27, .025);
+    scene.fog = new T.FogExp2(0x0b1720, .025);
     const camera = new T.PerspectiveCamera(39,1,.1,100);
-    const ambient = new T.HemisphereLight(0xd1efff,0x243140,1.25);
+    const ambient = new T.HemisphereLight(0xd1efff,0x263744,1.1);
     const key = new T.DirectionalLight(0xffedda,2.55);
     key.position.set(-8,13,7);
     const rim = new T.DirectionalLight(0x59d5eb,2.55);
     rim.position.set(8,6,-12);
-    scene.add(ambient,key,rim);
+    const scannerLight = new T.PointLight(0x60daf5, 16, 5, 2);
+    scannerLight.position.set(.4, 1.8, .55);
+    scene.add(ambient,key,rim,scannerLight);
 
     const material = (color, metalness=.28, roughness=.6) =>
       new T.MeshStandardMaterial({color,metalness,roughness});
-    const iron = material(0x263b4b), edge = material(0x8ca3b2,.65,.32);
+    function surfaceTexture(brushed) {
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = 128;
+      const paint = tile.getContext('2d');
+      const pixels = paint.createImageData(128,128);
+      for (let y = 0; y < 128; y++) {
+        for (let x = 0; x < 128; x++) {
+          const i = (y * 128 + x) * 4;
+          const grain = ((Math.imul(y + 3, 4597) ^ Math.imul(x + 9, 1297)) >>> 3) % 29;
+          const seam = !brushed && (x < 2 || y < 2);
+          const value = seam ? 68 : (brushed ? 203 + (y % 3) * 6 : 152) + grain;
+          pixels.data.set([value,value,value,255],i);
+        }
+      }
+      paint.putImageData(pixels,0,0);
+      const texture = new T.CanvasTexture(tile);
+      texture.wrapS = texture.wrapT = T.RepeatWrapping;
+      texture.colorSpace = T.SRGBColorSpace;
+      return texture;
+    }
+
+    const brush = surfaceTexture(true);
+    const tile = surfaceTexture(false);
+    tile.repeat.set(47,47);
+    const iron = material(0x395461,.36,.48), edge = material(0xa6b9c2,.54,.31);
     const black = material(0x142330), enamel = material(0x2d6874);
-    const orange = material(0xb97532), floor = material(0x17283a,0);
+    const orange = material(0xb97532), floor = material(0x293e4d,.15,.82);
+    iron.map = edge.map = enamel.map = brush;
+    floor.map = tile;
+    const structure = material(0x243744,.19,.78);
     const screen = new T.MeshBasicMaterial({color:0x59ded4});
     const scan = new T.MeshBasicMaterial({color:0x70ffe4,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide});
     const targets = new Map(), pickables = [];
     const ray = new T.Raycaster(), mouse = new T.Vector2();
 
-    function box(group, x,y,z, width,height,depth, mat) {
-      const mesh = new T.Mesh(new T.BoxGeometry(width,height,depth),mat);
+    function box(group, x,y,z, width,height,depth, mat, bevel = 0) {
+      let geometry;
+      if (bevel) {
+        const w = width / 2 - bevel, h = height / 2 - bevel;
+        const profile = new T.Shape();
+        profile.moveTo(-w,-h);
+        profile.lineTo(w,-h);
+        profile.lineTo(w,h);
+        profile.lineTo(-w,h);
+        profile.closePath();
+        geometry = new T.ExtrudeGeometry(profile, {
+          depth: depth - bevel * 2, bevelEnabled: true, bevelSegments: 1,
+          bevelSize: bevel, bevelThickness: bevel, steps: 1
+        });
+        geometry.translate(0,0,-depth / 2 + bevel);
+      } else geometry = new T.BoxGeometry(width,height,depth);
+      const mesh = new T.Mesh(geometry,mat);
       mesh.position.set(x,y,z);
       group.add(mesh);
       return mesh;
@@ -194,19 +238,18 @@
     }
 
     box(scene,0,-.16,0,95,.24,95,floor);
-    const grid = new T.GridHelper(90,90,0x315366,0x25394b);
-    scene.add(grid);
+
     for (const x of [-16,-8,0,8,16]) {
-      box(scene,x,3.1,-7.5,.24,6.2,.24,iron);
-      box(scene,x,5.85,-4.5,.17,.1,5.8,edge);
+      box(scene,x,3.1,-7.5,.24,6.2,.24,structure);
+      box(scene,x,5.85,-4.5,.17,.1,5.8,structure);
     }
-    box(scene,0,5.95,-7.5,35,.3,.26,iron);
+    box(scene,0,5.95,-7.5,35,.3,.26,structure);
     for (let x=-10;x<=10;x+=2.5) {
       box(scene,x,.03,3.5,1.5,.02,.045,orange);
     }
 
     const line = device('detection',.3,0);
-    box(line,0,.57,0,8.5,.29,1.85,iron);
+    box(line,0,.57,0,8.5,.29,1.85,iron,.025);
     for (const x of [-3.7,-1.5,1.5,3.7]) {
       for (const z of [-.76,.76]) box(line,x,.3,z,.17,.58,.17,iron);
     }
@@ -219,13 +262,13 @@
       rollers.push(roller);
       line.add(roller);
     }
-    for (const z of [-.92,.92]) box(line,0,.84,z,8.55,.17,.12,enamel);
+    for (const z of [-.92,.92]) box(line,0,.84,z,8.55,.17,.12,enamel,.015);
     for (const z of [-1.05,1.05]) {
-      box(line,0,1.72,z,.52,2.55,.48,enamel);
+      box(line,0,1.72,z,.52,2.55,.48,enamel,.03);
       box(line,0,.44,z,.67,.18,.51,black);
     }
-    box(line,0,3.03,0,.92,.48,2.68,iron);
-    box(line,0,2.66,0,.66,.31,1.55,edge);
+    box(line,0,3.03,0,.92,.48,2.68,iron,.045);
+    box(line,0,2.66,0,.66,.31,1.55,edge,.02);
     box(line,0,2.49,0,.14,.04,1.41,screen);
     const beam=box(line,0,1.71,0,.035,1.57,1.41,scan);
     const sheet=box(line,-1,.92,0,2.05,.062,1.22,edge);
@@ -233,13 +276,13 @@
 
     const console = device('overview',-4.5,-2.4);
     box(console,0,.56,0,1.6,.8,.67,iron);
-    const commandDesk=box(console,0,1.09,0,1.8,.19,.96,edge);
+    const commandDesk=box(console,0,1.09,0,1.8,.19,.96,edge,.025);
     commandDesk.rotation.x=-.16;
     for(let x=-.59;x<.7;x+=.23) box(console,x,1.2,.09,.105,.035,.1,screen);
 
     const monitor=device('analysis',4.35,-2.55);
     box(monitor,0,.86,0,.31,1.6,.31,iron);
-    box(monitor,0,1.86,0,2.02,1.24,.23,iron);
+    box(monitor,0,1.86,0,2.02,1.24,.23,iron,.025);
     box(monitor,0,1.86,.13,1.77,.99,.025,black);
     const monitorSignal = new T.MeshBasicMaterial({color:0x79d9dc});
     box(monitor,.7,2.29,.164,.07,.035,.025,monitorSignal);
@@ -249,7 +292,7 @@
     }
 
     const archive=device('history',4.7,2.6);
-    box(archive,0,.91,0,1.52,1.55,.73,iron);
+    box(archive,0,.91,0,1.52,1.55,.73,iron,.025);
     for(let i=0;i<4;i++) {
       const y=.38+i*.34;
       box(archive,0,y,.39,1.31,.28,.055,enamel);
@@ -258,7 +301,7 @@
 
     const terminal=device('guide',-4.25,2.65);
     box(terminal,0,.73,0,.68,1.21,.6,iron);
-    box(terminal,0,1.52,0,1.05,.68,.24,enamel);
+    box(terminal,0,1.52,0,1.05,.68,.24,enamel,.02);
     box(terminal,0,1.53,.14,.88,.49,.035,black);
     for(let i=0;i<3;i++) box(terminal,-.09,1.67-i*.13,.165,.54-i*.1,.026,.02,screen);
 
@@ -325,7 +368,7 @@
       } else {
         desiredLook.set(inStations ? 0 : -1.4, .86, 0);
         desiredPosition.set((inStations ? 7 : 9) + offset*.63,
-          (inStations ? 8.5 : 6.9) + elevation*.42,
+          (inStations ? 6.65 : 6.3) + elevation*.42,
           (portrait ? 20 : inStations ? 11.8 : 12.8) - offset*.42);
       }
       const blend=animate ? 1-Math.exp(-Math.min(90,now-last || 16)*(outgoing ? .011 : .006)) : 1;

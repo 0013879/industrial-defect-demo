@@ -180,3 +180,10 @@ body, .workspace { background: var(--bg); color: var(--text); }
 .workspace .guide-reference .class-detail { background: transparent; }
 .workspace .analysis-console, .workspace .analysis-readouts { border-color: var(--line); }
 .workspace .table-wrap { max-width: 100%; }
+
+#page-history :is(.history-toolbar,.archive-filters) {
+  background: linear-gradient(105deg,#10202c,#122534);
+  border-color: var(--line);
+  box-shadow: var(--surface-light);
+}
+#page-history .archive-filters label { color: #b9cbd7; }
