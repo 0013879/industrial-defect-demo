@@ -13,6 +13,28 @@
   let loading;
   let outgoing;
   let hovered;
+  let previewId;
+  let previewTimer;
+  const preview = document.getElementById('station-preview');
+  const pointerHover = matchMedia('(hover:hover) and (pointer:fine)');
+
+  function clearPreview() {
+    clearTimeout(previewTimer);
+    previewId = null;
+    entry.classList.remove('is-previewing');
+  }
+
+  function schedulePreview(link) {
+    clearPreview();
+    if (!inStations || !view || !motionEnabled() || !pointerHover.matches || entry.clientWidth < 680) return;
+    previewTimer = setTimeout(() => {
+      if (outgoing || !link.matches(':hover')) return;
+      previewId = link.dataset.station;
+      preview.querySelector('strong').textContent = link.querySelector('strong').textContent;
+      preview.querySelector('span').textContent = link.querySelector('small').textContent;
+      entry.classList.add('is-previewing');
+    }, 150);
+  }
   let inStations = location.hash === '#stations';
   let pointerX = 0;
   let pointerY = 0;
@@ -27,6 +49,7 @@
   }
 
   function syncMotion() {
+    if (!motionEnabled()) clearPreview();
     motion.disabled = reduced.matches;
     motion.textContent = reduced.matches ? '已减少动效' : paused ? '开启动效' : '暂停动效';
     motion.setAttribute('aria-pressed', String(paused));
@@ -36,6 +59,7 @@
   }
 
   function syncRoute() {
+    clearPreview();
     outgoing = null;
     hovered = null;
     entry.classList.remove('is-travelling', 'has-device-hover');
@@ -70,6 +94,7 @@
 
   function travel(id) {
     if (outgoing) return;
+    clearPreview();
     outgoing = {id, start: performance.now()};
     if (!view || !motionEnabled()) { finishTravel(); return; }
     entry.classList.add('is-travelling');
@@ -116,6 +141,8 @@
     }
   });
   for (const link of links) {
+    link.addEventListener('pointerenter', () => schedulePreview(link));
+    link.addEventListener('pointerleave', clearPreview);
     link.addEventListener('focus', () => { hovered = link.dataset.station; view?.update(); });
     link.addEventListener('blur', () => { hovered = null; view?.update(); });
   }
@@ -243,6 +270,7 @@
     const desiredLook = new T.Vector3();
     const desiredPosition = new T.Vector3();
     const projected = new T.Vector3();
+    const cameraOffset = new T.Vector3();
     const stationAnchors = {
       overview: [-.35,1.42,0], detection:[0,3.15,.9],
       analysis:[.2,2.35,0], history:[.35,1.5,.45], guide:[-.3,1.5,.25],
@@ -250,7 +278,7 @@
 
     function projectStations() {
       const width = canvasHost.clientWidth, height = canvasHost.clientHeight;
-      if (!inStations || width < 680 || !height) return;
+      if (!inStations || width < 680 || !height || previewId || outgoing) return;
       camera.updateMatrixWorld();
       for (const link of links) {
         const id = link.dataset.station;
@@ -296,13 +324,19 @@
         desiredLook.set(position.x,.8,position.z);
         desiredPosition.set(position.x+2.7,2.3,position.z+3.3);
         if (progress === 1) { finishTravel(); return; }
+      } else if (previewId && animate) {
+        const position = targets.get(previewId).group.position;
+        const height = previewId === 'detection' ? 1.35 : .95;
+        desiredLook.set(position.x, height, position.z);
+        cameraOffset.set(3.8, 3.4, 5.4);
+        desiredPosition.copy(desiredLook).add(cameraOffset);
       } else {
         desiredLook.set(inStations ? 0 : -1.4, .86, 0);
         desiredPosition.set((inStations ? 7 : 9) + offset*1.9,
           (inStations ? 8.5 : 6.9) + elevation*1.2,
           (portrait ? 20 : inStations ? 11.8 : 12.8) - offset*.9);
       }
-      const blend=animate ? 1-Math.exp(-Math.min(90,now-last || 16)*(outgoing?.id ? .008 : .005)) : 1;
+      const blend=animate ? 1-Math.exp(-Math.min(90,now-last || 16)*(outgoing || previewId ? .009 : .006)) : 1;
       last=now;
       camera.position.lerp(desiredPosition,blend);
       look.lerp(desiredLook,blend);
