@@ -1,0 +1,20 @@
+{
+  "name": "NEU-DET YOLO11n 100轮基线",
+  "classes": {
+    "0": "crazing",
+    "1": "inclusion",
+    "2": "patches",
+    "3": "pitted_surface",
+    "4": "rolled-in_scale",
+    "5": "scratches"
+  },
+  "input_size": 320,
+  "format": "ONNX FP32 opset17",
+  "source_weights": "NEU-DET 100-epoch baseline / weights/best.pt",
+  "source_sha256": "72e5e24eca09e9dfc58129354fb29d717e0c8433ee60786c6ac895131bda882b",
+  "onnx_sha256": "5d07a26919bce59ee816fcd0d457ccb529fbdfe77739745975f4406e2e8abf05",
+  "training": "用户原100轮实验，验证集选择best.pt；本轮未重新训练",
+  "validation_comparison": "docs/model-upgrade-validation.json；本轮比较270张验证图，未用测试集选择模型",
+  "upstream": "https://github.com/shankswhite/YOLO-KAN",
+  "license": "原训练依赖仓库AGPL-3.0；权重及数据权利仍按来源确认"
+}

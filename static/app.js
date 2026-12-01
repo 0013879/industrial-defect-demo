@@ -1,0 +1,230 @@
+'use strict';
+
+const state = { health: null, overview: null, tasks: [], selected: [], task: null, resultIndex: 0, busy: false };
+const titles = { overview: '系统概览', detection: '缺陷检测', analysis: '统计分析', history: '历史记录', guide: '使用说明' };
+const statusNames = { completed: '已完成', failed: '失败', partial: '部分失败', running: '处理中', interrupted: '已中断' };
+const $ = (selector) => document.querySelector(selector);
+const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const sourceName = (mode) => mode === 'annotation_demo' ? '标注样例演示' : '真实模型检测';
+const fmtDate = (value) => new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Singapore', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+async function api(path, options = {}) {
+  const response = await fetch(path, options);
+  if (!response.ok) {
+    let message = '请求失败，请稍后重试。';
+    try { const data = await response.json(); message = typeof data.detail === 'string' ? data.detail : '请求参数不正确，请检查输入。'; } catch { /* Keep readable fallback. */ }
+    throw new Error(message);
+  }
+  return response.json();
+}
+
+function notify(message, error = false) {
+  const node = $('#notice');
+  node.textContent = message;
+  node.hidden = false;
+  node.classList.toggle('error', error);
+}
+
+async function perform(action, message, {scan = false} = {}) {
+  if (state.busy) return;
+  state.busy = true;
+  document.body.classList.toggle('inference-running', scan);
+  document.querySelectorAll('#overview-demo,#detect-demo,#empty-demo,#start-detection,#upload-button,#clear-selection,#load-sample-images').forEach(button => button.disabled = true);
+  notify(message);
+  try { await action(); } catch (error) { notify(error.message, true); }
+  finally {
+    state.busy = false;
+    document.body.classList.remove('inference-running');
+    document.querySelectorAll('#overview-demo,#detect-demo,#empty-demo,#upload-button,#clear-selection,#load-sample-images').forEach(button => button.disabled = false);
+    updateDetectButton();
+  }
+}
+
+function navigate(page) {
+  if (!titles[page]) page = 'overview';
+  document.querySelectorAll('.page').forEach(node => node.hidden = node.id !== `page-${page}`);
+  document.querySelectorAll('.nav-item').forEach(node => {
+    const active = node.dataset.page === page;
+    node.classList.toggle('active', active);
+    if (active) node.setAttribute('aria-current', 'page'); else node.removeAttribute('aria-current');
+  });
+  $('#breadcrumb-current').textContent = titles[page];
+  if (location.hash !== `#${page}`) history.replaceState(null, '', `#${page}`);
+  window.scrollTo({top: 0, behavior: 'instant'});
+  if (page === 'analysis') renderAnalysis();
+  if (page === 'history') renderHistory();
+}
+
+function metric(label, value, note, glyph) {
+  return `<article class="metric"><span class="metric-label">${escapeHTML(label)}</span><span class="metric-icon">${icon(glyph)}</span><div class="metric-value">${escapeHTML(value)}</div><div class="metric-note">${escapeHTML(note)}</div></article>`;
+}
+
+function taskTable(tasks) {
+  if (!tasks.length) return `<div class="empty">${icon('clock')}<h3>这里还没有任务</h3><p>完成检测或体验标注样例后，任务记录会出现在这里。</p></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th>任务名称</th><th>来源</th><th>图片 / 缺陷框</th><th>状态</th><th>人工复核</th><th>创建时间</th><th>操作</th></tr></thead><tbody>${tasks.map(task => `<tr><td>${escapeHTML(task.name)}</td><td><span class="pill ${task.mode === 'annotation_demo' ? 'amber' : 'blue'}">${sourceName(task.mode)}</span></td><td>${task.image_count} 张 / ${task.box_count} 框</td><td><span class="pill ${task.status === 'completed' ? 'green' : task.status === 'failed' ? 'red' : 'amber'}">${escapeHTML(statusNames[task.status] || task.status)}</span></td><td>${task.review_count||0} / ${task.image_count} 张</td><td>${fmtDate(task.created_at)}</td><td><button class="text-button" data-open-task="${task.id}">查看结果</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+async function refresh() {
+  [state.health, state.overview, state.tasks] = await Promise.all([api('/api/health'), api('/api/overview'), api('/api/tasks')]);
+  const data = state.overview;
+  $('#overview-metrics').innerHTML = metric('检测任务', data.real_tasks, '仅统计真实模型任务', 'grid') + metric('已检测图片', data.real_images, '真实模型成功处理的图片', 'scan') + metric('检出缺陷框', data.real_boxes, '一张图片可包含多个缺陷', 'chart') + metric('标注演示任务', data.demo_tasks, '独立记录，不计入模型结果', 'clock');
+  $('#recent-tasks').innerHTML = taskTable(data.recent_tasks);
+  const model = state.health.model;
+  $('#model-pill').textContent = model.ready ? '模型已就绪' : '模型不可用';
+  $('#model-pill').className = `pill ${model.ready ? 'green' : 'amber'}`;
+  $('#model-reason').textContent = model.reason;
+  $('#detect-model-state').textContent = model.reason;
+  $('#detect-model-state').classList.toggle('ready', model.ready);
+  $('#guide-model-status').textContent = model.ready ? '已就绪 · 本机 CPU 推理' : '不可用，请检查模型配置';
+  $('#guide-model-status').classList.toggle('success-text', model.ready);
+  $('#class-chips').innerHTML = state.health.classes.map(item => `<span>${escapeHTML(item.name)}</span>`).join('');
+  $('#guide-classes').innerHTML = state.health.classes.map(item => `<div class="class-detail"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.key)}</span></div>`).join('');
+  renderAnalysis(); renderHistory(); updateDetectButton();
+}
+
+function updateDetectButton() {
+  const enabled = state.health?.model.ready && state.selected.length && !state.busy;
+  $('#start-detection').disabled = !enabled;
+  $('#start-detection').textContent = state.health?.model.ready ? '开始真实检测' : '模型暂不可用';
+}
+
+function renderSelection() {
+  $('#selection-count').textContent = state.selected.length;
+  $('#selected-images').innerHTML = state.selected.length ? state.selected.map(item => `<img class="selection-item" src="${item.url}" alt="${escapeHTML(item.name)}" title="${escapeHTML(item.name)}">`).join('') : '<div class="tiny-empty">选择图片后在这里预览</div>';
+  updateDetectButton();
+}
+
+async function uploadFiles(files) {
+  const selected = [...files];
+  if (!selected.length) return;
+  if (selected.length + state.selected.length > 30) throw new Error('每个任务最多选择 30 张图片，请先清空或减少选择。');
+  const data = new FormData();
+  selected.forEach(file => data.append('files', file));
+  const result = await api('/api/images', { method: 'POST', body: data });
+  state.selected.push(...result.images);
+  renderSelection();
+  notify(`已导入 ${result.images.length} 张图片。${state.health.model.ready ? '可以开始检测。' : '真实模型尚未启用，图片已保存在本机；可先体验标注样例。'}`);
+}
+
+async function runDemo() {
+  await perform(async () => {
+    state.task = await api('/api/demo', { method: 'POST' });
+    state.resultIndex = 0;
+    await refresh(); renderResult(); navigate('detection');
+    notify('已加载 6 张 NEU-DET 测试图片的人工标注。这是流程演示，不代表模型预测。');
+  }, '正在加载人工标注样例并保存演示记录…');
+}
+
+async function openTask(id, review = "all") {
+  try {
+    state.task = await api(`/api/tasks/${id}`);
+    state.resultIndex = review === 'all' ? 0 : Math.max(0, HistoryFilters.firstReviewMatch(state.task, review));
+    renderResult(); navigate('detection');
+    $('#notice').hidden = true;
+  } catch (error) { notify(error.message, true); }
+}
+
+function renderResult() {
+  if (state.task) ResultWorkspace.render(state.task, state.resultIndex);
+}
+
+function renderAnalysis() {
+  if (!state.health) return;
+  const mode = $('#analysis-mode').value;
+  const tasks = state.tasks.filter(task => task.mode === mode);
+  const results = tasks.flatMap(task => task.results).filter(result => result.status === 'completed');
+  const boxes = results.flatMap(result => result.boxes);
+  const counts = state.health.classes.map(item => ({ ...item, count: boxes.filter(box => box.class_id === item.id).length }));
+  $('#analysis-metrics').innerHTML = metric('任务数量', tasks.length, sourceName(mode), 'grid') + metric('成功处理图片', results.length, '按任务累计，同图可重复处理', 'scan') + metric(mode === 'annotation_demo' ? '人工标注框' : '缺陷框数量', boxes.length, '每个框计为一处缺陷', 'chart') + metric('涉及缺陷类别', counts.filter(item => item.count).length, '当前支持六类钢材表面缺陷', 'book');
+  const max = Math.max(1, ...counts.map(item => item.count));
+  $('#class-chart').innerHTML = counts.map(item => `<div class="chart-row"><span>${escapeHTML(item.name)}</span><div class="chart-track" role="img" aria-label="${escapeHTML(item.name)} ${item.count} 个框"><div class="chart-fill" style="width:${item.count / max * 100}%"></div></div><span class="chart-value">${item.count}</span></div>`).join('') + (!boxes.length ? '<p class="small-note">当前来源暂无缺陷数据。标注样例请切换统计来源查看。</p>' : '');
+  $('#analysis-context').textContent = `当前来源：${sourceName(mode)}。${mode === 'annotation_demo' ? '这些是人工标注统计，不是模型评测结果。' : '这些是检测数量统计，不是准确率或召回率评测。'}`;
+}
+
+function renderHistory() {
+  const filters = {
+    query: $('#history-search').value.trim().toLowerCase(),
+    mode: $('#history-mode').value,
+    status: $('#history-status').value,
+    review: $('#history-review').value,
+    from: $('#history-from').value,
+    to: $('#history-to').value,
+  };
+  const summary = $('#history-summary');
+  if (filters.from && filters.to && filters.from > filters.to) {
+    summary.textContent = '结束日期应晚于或等于开始日期。';
+    $('#history-tasks').replaceChildren();
+    return;
+  }
+  const matches = HistoryFilters.filterHistory(state.tasks, filters);
+  summary.textContent = `显示 ${matches.length} / ${state.tasks.length} 条任务 · 日期按 UTC+8 计算`;
+  $('#history-tasks').innerHTML = matches.length || !state.tasks.length
+    ? taskTable(matches)
+    : '<div class="empty"><h3>没有符合条件的任务</h3><p>可以调整筛选条件或清空筛选。</p></div>';
+}
+
+function resetHistory(review = 'all') {
+  for (const id of ['history-search', 'history-from', 'history-to']) $(`#${id}`).value = '';
+  for (const id of ['history-mode', 'history-status']) $(`#${id}`).value = 'all';
+  $('#history-review').value = review;
+  renderHistory();
+}
+
+document.addEventListener('click', event => {
+  const nav = event.target.closest('[data-page],[data-go]');
+  if (nav) navigate(nav.dataset.page || nav.dataset.go);
+  const task = event.target.closest('[data-open-task]');
+  if (task) openTask(task.dataset.openTask, task.closest('#history-tasks') ? $('#history-review').value : 'all');
+  const thumbnail = event.target.closest('[data-result-index]');
+  if (thumbnail) { state.resultIndex = Number(thumbnail.dataset.resultIndex); renderResult(); }
+});
+document.addEventListener('result-review-saved', event => {
+  const task = state.tasks.find(task => task.id === event.detail.taskId);
+  if (task) {
+    const result = task.results.find(result => result.image_id === event.detail.imageId);
+    if (result) result.review = event.detail.review;
+    task.review_count = task.results.filter(result=>result.review?.status && result.review.status!=='unreviewed').length;
+    renderHistory();
+  }
+});
+document.addEventListener('result-retest', event => perform(async () => {
+  const {imageId, threshold} = event.detail;
+  state.task = await api('/api/tasks', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_ids:[imageId],threshold,name:`单图复测 · 阈值 ${threshold.toFixed(2)}`})});
+  state.resultIndex = 0;
+  await refresh(); renderResult();
+  notify(state.task.status==='completed'?'复测完成，已生成新任务。原任务和复核记录保留。':'复测未完全成功，请查看错误信息。原任务保留。',state.task.status!=='completed');
+}, '正在按你选择的阈值重新检测…', {scan:true}));
+['overview-demo', 'detect-demo', 'empty-demo'].forEach(id => $(`#${id}`).addEventListener('click', runDemo));
+$('#upload-button').addEventListener('click', () => $('#file-input').click());
+$('#file-input').addEventListener('change', event => { const files = [...event.target.files]; perform(() => uploadFiles(files), '正在验证并导入图片…'); event.target.value = ''; });
+$('#clear-selection').addEventListener('click', () => { state.selected = []; renderSelection(); });
+$('#load-sample-images').addEventListener('click', () => perform(async () => {
+  const response = await api('/api/sample-images', {method:'POST'});
+  state.selected = response.images;
+  renderSelection();
+  notify('已选入 6 张示例图片。点击“开始真实检测”，由模型计算预测结果。');
+}, '正在导入示例图片…'));
+$('#threshold').addEventListener('input', event => $('#threshold-value').textContent = Number(event.target.value).toFixed(2));
+$('#analysis-mode').addEventListener('change', renderAnalysis);
+$('#history-search').addEventListener('input', renderHistory);
+for (const id of ['history-mode', 'history-status', 'history-review', 'history-from', 'history-to']) {
+  $(`#${id}`).addEventListener('change', renderHistory);
+}
+$('#history-needs-review').addEventListener('click', () => resetHistory('needs_review'));
+$('#history-reset').addEventListener('click', () => resetHistory());
+$('#refresh-history').addEventListener('click', () => perform(async () => { await refresh(); notify('记录已更新。'); }, '正在刷新记录…'));
+$('#start-detection').addEventListener('click', () => perform(async () => {
+  state.task = await api('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_ids: state.selected.map(item => item.id), threshold: Number($('#threshold').value), name: $('#task-name').value.trim() || '钢材表面检测' }) });
+  state.resultIndex = 0;
+  await refresh(); renderResult();
+  notify(state.task.status === 'completed' ? '检测完成，结果已保存。' : '任务结束，部分或全部图片处理失败，请查看错误信息。', state.task.status !== 'completed');
+}, '正在进行真实模型检测，请保持页面打开，完成后将自动保存…', {scan: true}));
+const dropZone = $('#upload-button');
+['dragenter', 'dragover'].forEach(type => dropZone.addEventListener(type, event => { event.preventDefault(); dropZone.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(type => dropZone.addEventListener(type, event => { event.preventDefault(); dropZone.classList.remove('dragover'); }));
+dropZone.addEventListener('drop', event => { const files = [...event.dataTransfer.files]; perform(() => uploadFiles(files), '正在验证并导入图片…'); });
+window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
+$('#today').textContent = new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' });
+navigate(location.hash.slice(1));
+refresh().catch(error => notify(`无法连接本机服务：${error.message}`, true));

@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "name": "NEU-DET YOLO11n 钢材缺陷检测 · 100轮",
+  "weights": "models/neu_det_yolo11n_100.onnx",
+  "sha256": "5d07a26919bce59ee816fcd0d457ccb529fbdfe77739745975f4406e2e8abf05"
+}

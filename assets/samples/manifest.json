@@ -1,0 +1,182 @@
+{
+  "description": "NEU-DET 测试集图片与人工框标注，供明确标记的界面演示，不是模型预测。",
+  "source": "NEU-DET test split",
+  "samples": [
+    {
+      "file": "crazing_107.jpg",
+      "sha256": "e1bddbbe0200853e17a71649a61eb6867286847f6a532e270769d4f345e183ed",
+      "boxes": [
+        {
+          "class_id": 0,
+          "confidence": null,
+          "xyxy": [
+            111.00000000000001,
+            45.0,
+            199.0,
+            138.0
+          ]
+        },
+        {
+          "class_id": 0,
+          "confidence": null,
+          "xyxy": [
+            1.0000000000000009,
+            0.0,
+            105.0,
+            79.0
+          ]
+        },
+        {
+          "class_id": 0,
+          "confidence": null,
+          "xyxy": [
+            10.000000000000009,
+            145.0,
+            127.0,
+            199.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "inclusion_104.jpg",
+      "sha256": "f6d1f086d618e7898841c26ad7f6d1016ed53d61bf472c63f6dad11bd290d5f2",
+      "boxes": [
+        {
+          "class_id": 1,
+          "confidence": null,
+          "xyxy": [
+            14.000000000000002,
+            0.0,
+            62.0,
+            198.0
+          ]
+        },
+        {
+          "class_id": 1,
+          "confidence": null,
+          "xyxy": [
+            49.0,
+            0.0,
+            73.0,
+            82.0
+          ]
+        },
+        {
+          "class_id": 1,
+          "confidence": null,
+          "xyxy": [
+            115.99999999999999,
+            105.0,
+            134.0,
+            163.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "patches_113.jpg",
+      "sha256": "96512debedaa44f6fc462336bc99c9eb082da86cdb149331a8880beff8aa60b1",
+      "boxes": [
+        {
+          "class_id": 2,
+          "confidence": null,
+          "xyxy": [
+            3.0000000000000027,
+            70.0,
+            78.0,
+            167.0
+          ]
+        },
+        {
+          "class_id": 2,
+          "confidence": null,
+          "xyxy": [
+            134.0,
+            37.99999999999999,
+            181.0,
+            76.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "pitted_surface_1.jpg",
+      "sha256": "38a0ece141350f5bed53c99da4d96ce25d42b3ed4248e536a579ab823abfb318",
+      "boxes": [
+        {
+          "class_id": 3,
+          "confidence": null,
+          "xyxy": [
+            20.000000000000007,
+            1.0000000000000009,
+            92.0,
+            196.0
+          ]
+        },
+        {
+          "class_id": 3,
+          "confidence": null,
+          "xyxy": [
+            84.00000000000001,
+            2.0000000000000018,
+            188.0,
+            195.0
+          ]
+        }
+      ]
+    },
+    {
+      "file": "rolled-in_scale_104.jpg",
+      "sha256": "4df8a84e0a9fa2a113f60bcee006696de72b5b95ff5dc4373884e1af26a0b557",
+      "boxes": [
+        {
+          "class_id": 4,
+          "confidence": null,
+          "xyxy": [
+            48.0,
+            65.99999999999999,
+            154.0,
+            159.0
+          ]
+        },
+        {
+          "class_id": 4,
+          "confidence": null,
+          "xyxy": [
+            76.99999999999999,
+            17.0,
+            152.99999999999997,
+            57.99999999999999
+          ]
+        }
+      ]
+    },
+    {
+      "file": "scratches_1.jpg",
+      "sha256": "500c46e2f5d7065d8c492b0cfb36c3ba77a85a744079bf6453dfc85e02b97a3c",
+      "boxes": [
+        {
+          "class_id": 5,
+          "confidence": null,
+          "xyxy": [
+            25.0,
+            10.999999999999998,
+            43.00000000000001,
+            171.0
+          ]
+        },
+        {
+          "class_id": 5,
+          "confidence": null,
+          "xyxy": [
+            6.999999999999999,
+            183.0,
+            17.0,
+            196.0
+          ]
+        }
+      ]
+    }
+  ]
+}

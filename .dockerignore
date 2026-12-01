@@ -1,0 +1,13 @@
+**
+!requirements.txt
+!defect_system/
+!defect_system/**
+!static/
+!static/**
+!assets/
+!assets/**
+!models/
+!models/**
+!model_config.json
+!public_demo.py
+**/__pycache__/
