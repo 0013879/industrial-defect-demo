@@ -94,7 +94,9 @@
     pointerX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
     pointerY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
     turnTitle();
-    view?.point(event.clientX, event.clientY);
+    const station = event.target.closest('[data-station]');
+    if (station) hovered = station.dataset.station;
+    else view?.point(event.clientX, event.clientY);
   });
   entry.addEventListener('pointerleave', () => {
     pointerX = pointerY = 0;
@@ -240,25 +242,6 @@
     const look = new T.Vector3();
     const desiredLook = new T.Vector3();
     const desiredPosition = new T.Vector3();
-    const projected = new T.Vector3();
-    const stationAnchors = {
-      overview: [-.35,1.42,0], detection:[0,3.15,.9],
-      analysis:[.2,2.35,0], history:[.35,1.5,.45], guide:[-.3,1.5,.25],
-    };
-
-    function projectStations() {
-      const width = canvasHost.clientWidth, height = canvasHost.clientHeight;
-      if (!inStations || width < 680 || !height) return;
-      camera.updateMatrixWorld();
-      for (const link of links) {
-        const id = link.dataset.station;
-        projected.set(...stationAnchors[id]).add(targets.get(id).group.position).project(camera);
-        const x = (projected.x + 1) * width / 2;
-        const y = (1 - projected.y) * height / 2;
-        link.style.setProperty('--anchor-x', Math.max(75, Math.min(width - 75, x)) + 'px');
-        link.style.setProperty('--anchor-y', Math.max(145, Math.min(height - 72, y)) + 'px');
-      }
-    }
     camera.position.set(10,7,12);
     let frame = 0;
     let last = 0;
@@ -305,7 +288,7 @@
       camera.position.lerp(desiredPosition,blend);
       look.lerp(desiredLook,blend);
       camera.lookAt(look);
-      projectStations();
+
       if (animate) {
         sheet.position.x = -3.15 + ((now/4300)%1)*6.3;
         beam.material.opacity=.17+(Math.sin(now/370)+1)*.065;

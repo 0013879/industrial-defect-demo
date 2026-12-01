@@ -323,3 +323,57 @@ body.in-workshop { background: #081321; }
   .app-masthead .nav-item { padding-inline: 3px; font-size: 11px; }
   .app-masthead .nav-item .icon { display: none; }
 }
+
+/* Device descriptions stay visible in the corner of the scene. */
+.workshop.workshop-3d:not(.workshop-static) #workshop-stations { pointer-events: none; }
+.workshop-ports { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; }
+.workshop .workshop-ports a,
+.workshop.workshop-3d:not(.workshop-static) .workshop-ports a {
+  position: relative; inset: auto; transform: none; pointer-events: auto;
+  padding: 12px 11px; gap: 4px; white-space: normal; border-radius: 4px;
+  background: #1d2c37ed; border: 1px solid #637984; border-top-color: #96aeb7;
+  box-shadow: 0 3px 0 #0b141c; transition: transform .18s ease, background .18s ease;
+}
+.workshop.workshop-3d:not(.workshop-static) .workshop-ports a::after { content: none; }
+.workshop .workshop-ports a[data-station="detection"] {
+  border-color: #b68c5e; background: #392d22f2;
+}
+.workshop .workshop-ports a small { font-size: 11px; line-height: 1.45; color: #c0ced4; }
+.workshop .workshop-ports a:is(:hover,:focus-visible) {
+  z-index: 5; transform: translateY(-5px) scale(1.045);
+  background: #304957; border-color: #a4c8d0; box-shadow: 0 9px 18px #080e18a0;
+}
+.app-masthead {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 12px;
+  padding-top: 9px; background: linear-gradient(110deg,#223540,#16242e 64%);
+}
+.app-masthead .brand { width: fit-content; }
+.app-masthead .brand-mark { background: #344e5c; border: 1px solid #74919f; }
+.app-masthead .workshop-return {
+  grid-column: 2; grid-row: 1; padding: 6px 10px; color: #e4eef1;
+  border: 1px solid #667e89; border-radius: 4px; text-decoration: none;
+}
+.app-masthead nav {
+  grid-column: 1 / -1; order: 0; margin-top: 8px; padding: 0; gap: 4px;
+  border-top: 1px solid #566b75; overflow-x: auto;
+}
+.app-masthead .nav-item { height: 40px; padding: 0 12px; }
+.app-masthead .nav-item.active {
+  background: #344955; color: #f7f6f0; border-bottom-color: #dcb179;
+}
+@media(max-width:720px) {
+  .workshop-ports { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .workshop .workshop-ports a { padding: 6px 8px; }
+  .app-masthead .nav-item { padding: 0 7px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workshop .workshop-ports a:is(:hover,:focus-visible) { transform: none; }
+}
+
+.workshop.workshop-3d:not(.workshop-static) .workshop-ports a:is(:hover,:focus-visible) {
+  transform: translateY(-5px) scale(1.045);
+  background: #304957;
+}
+@media(prefers-reduced-motion:reduce) {
+  .workshop.workshop-3d:not(.workshop-static) .workshop-ports a:is(:hover,:focus-visible) { transform: none; }
+}
