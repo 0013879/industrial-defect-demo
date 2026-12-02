@@ -8,6 +8,8 @@
   const label = document.getElementById('station-space-label');
   const links = [...stations.querySelectorAll('[data-station]')];
   const pointerHover = matchMedia('(hover:hover) and (pointer:fine)');
+  const constrained = matchMedia('(pointer:coarse)').matches &&
+    ((navigator.deviceMemory && navigator.deviceMemory < 4) || navigator.hardwareConcurrency <= 4);
   let view, loading, hovered, focused;
   let inStations = ['#stations', '#workshop'].includes(location.hash);
   let pointerX = 0;
@@ -44,9 +46,15 @@
     pointerX = pointerY = 0;
     turnTitle();
     if (!entry.hidden && !loading && !view) {
-      loading = import('/static/vendor/three/three.module.min.js')
+      entry.classList.add('workshop-static');
+      if (constrained) return;
+      const whenIdle = new Promise(resolve => {
+        if ('requestIdleCallback' in window) requestIdleCallback(resolve, {timeout:600});
+        else setTimeout(resolve, 100);
+      });
+      loading = whenIdle.then(() => import('/static/vendor/three/three.module.min.js'))
         .then(createScene)
-        .then(scene => { view = scene; view.update(); })
+        .then(scene => { view = scene; entry.classList.remove('workshop-static'); view.update(); })
         .catch(() => { entry.classList.add('workshop-static'); });
     }
     view?.update();
@@ -343,7 +351,11 @@
       frame = 0;
       if (entry.hidden || document.hidden || !inView || entry.classList.contains('workshop-static')) return;
       const animate = motionEnabled();
-      const delta = Math.min(40, now - last);
+      if (animate && now - last < 32) {
+        frame = requestAnimationFrame(render);
+        return;
+      }
+      const delta = Math.min(65, now - last);
       last = now;
       const active = hovered ?? focused;
       projectLabel(active);

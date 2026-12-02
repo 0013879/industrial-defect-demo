@@ -10,10 +10,19 @@ const sourceName = (mode) => mode === 'annotation_demo' ? '标注样例演示' :
 const fmtDate = (value) => new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Singapore', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 async function api(path, options = {}) {
-  const response = await fetch(path, options);
+  let response = await fetch(path, options);
+  const retryAfter = Number(response.headers.get('Retry-After'));
+  if (response.status === 429 && (!options.method || options.method === 'GET') && retryAfter > 0 && retryAfter <= 3) {
+    await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
+    response = await fetch(path, options);
+  }
   if (!response.ok) {
     let message = '请求失败，请稍后重试。';
     try { const data = await response.json(); message = typeof data.detail === 'string' ? data.detail : '请求参数不正确，请检查输入。'; } catch { /* Keep readable fallback. */ }
+    if (response.status === 429) {
+      const seconds = Number(response.headers.get('Retry-After'));
+      if (seconds > 0) message += ` 建议约 ${seconds} 秒后重试。`;
+    }
     throw new Error(message);
   }
   return response.json();
