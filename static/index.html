@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="/static/visual.css?v=workflow1">
   <link rel="stylesheet" href="/static/workshop.css?v=12">
   <link rel="stylesheet" href="/static/result-workspace.css?v=workbench1">
-  <link rel="stylesheet" href="/static/console-theme.css?v=4">
+  <link rel="stylesheet" href="/static/console-theme.css?v=5">
   <script defer src="/static/result-logic.js"></script>
   <script defer src="/static/result-workspace.js?v=workbench1"></script>
   <script defer src="/static/history-filters.js?v=2"></script>
-  <script defer src="/static/app.js?v=twin1"></script>
+  <script defer src="/static/app.js?v=analysis2"></script>
   <script defer src="/static/effects.js?v=twin1"></script>
   <script defer src="/static/workshop.js?v=station12"></script>
 </head>
@@ -105,18 +105,31 @@
 
     <section class="page" id="page-analysis" hidden>
       <div class="page-heading"><div><div class="eyebrow">ANALYTICS</div><h1>统计分析</h1><p>按实际存储的任务统计，区分图片数量与缺陷框数量。</p></div><label class="inline-label">统计来源<select id="analysis-mode" class="input"><option value="inference">真实模型检测</option><option value="annotation_demo">标注样例演示</option></select></label></div>
-      <section class="analysis-console" aria-labelledby="analysis-console-title">
-        <div class="analysis-console-head"><h2 id="analysis-console-title">缺陷分布</h2><span>单位：框</span></div>
-        <div class="analysis-readouts" id="analysis-metrics"></div>
-        <div class="analysis-chart-area">
+      <div id="analysis-metrics" class="analysis-kpis"></div>
+      <div class="analysis-charts">
+        <section class="analysis-card analysis-distribution" aria-labelledby="analysis-console-title">
+          <header><h2 id="analysis-console-title">缺陷分布</h2><span>单位：框</span></header>
           <div id="class-chart"></div>
           <div class="analysis-empty" id="analysis-empty" hidden>
             <p id="analysis-empty-message"></p>
             <button type="button" class="button" id="analysis-start">使用示例图片检测</button>
           </div>
-        </div>
-        <details class="analysis-method"><summary>统计口径</summary><p>按任务累计成功处理的图片，同一张图片可以重复检测。单张图可出现多个缺陷框。未检出缺陷的图片仍需结合原图复核。</p><p id="analysis-context"></p></details>
+          <p class="analysis-drilldown-note">点击有检出框的类别，可查看对应历史任务。</p>
+        </section>
+        <section class="analysis-card" aria-labelledby="analysis-share-title">
+          <header><h2 id="analysis-share-title">类别占比</h2></header>
+          <p class="analysis-subtitle">按缺陷框数量构成</p>
+          <div class="analysis-share">
+            <div class="analysis-ring" aria-hidden="true"><div><strong id="analysis-box-total">0</strong><span>缺陷框</span></div></div>
+            <ul id="analysis-legend"></ul>
+          </div>
+        </section>
+      </div>
+      <section class="analysis-card analysis-trend" aria-labelledby="analysis-trend-title">
+        <header><h2 id="analysis-trend-title">近 7 次检测趋势</h2><span>缺陷框数量</span></header>
+        <div id="analysis-trend"></div>
       </section>
+      <details class="analysis-method"><summary>统计口径</summary><p>按任务累计成功处理的图片，同一张图片可以重复检测。平均置信度取已检出框的分数均值。趋势按任务完成时间排列。未检出缺陷的图片仍需结合原图复核。</p><p id="analysis-context"></p></details>
     </section>
 
     <section class="page" id="page-history" hidden>

@@ -160,27 +160,65 @@ function renderResult() {
   if (state.task) ResultWorkspace.render(state.task, state.resultIndex);
 }
 
+const analysisColors = ['#80dcd5','#779af3','#e4bb78','#ad96e4','#e79188','#8ad0aa'];
+
+function renderAnalysisTrend(tasks) {
+  const points = tasks.filter(task => task.finished_at && ['completed','partial'].includes(task.status))
+    .sort((a,b) => new Date(b.finished_at) - new Date(a.finished_at))
+    .slice(0,7).reverse();
+  const panel = $('#analysis-trend');
+  if (!points.length) {
+    panel.innerHTML = '<p class="analysis-trend-empty">暂无已完成任务，完成检测后将显示变化趋势。</p>';
+    return;
+  }
+  const max = Math.max(1,...points.map(task => task.box_count));
+  const coords = points.map((task,i) => [points.length === 1 ? 480 : 26+i*908/(points.length-1), 80-task.box_count*61/max]);
+  const line = coords.map(([x,y]) => `${x},${y}`).join(' ');
+  const area = points.length > 1 ? `<polygon class="trend-area" points="${coords[0][0]},83 ${line} ${coords.at(-1)[0]},83"/>` : '';
+  panel.innerHTML = `<svg viewBox="0 0 960 110" role="img" aria-label="最近 ${points.length} 次任务的缺陷框趋势">
+    <path class="trend-grid" d="M14 19H946 M14 49H946 M14 80H946"/>
+    ${area}<polyline class="trend-line" points="${line}"/>
+    ${coords.map(([x,y],i) => `<g><circle class="trend-dot" cx="${x}" cy="${y}" r="4"><title>${escapeHTML(points[i].name)}：${points[i].box_count} 框</title></circle><text class="trend-tick" x="${x}" y="102" text-anchor="middle">${String(i+1).padStart(2,'0')}</text></g>`).join('')}
+  </svg><div class="analysis-trend-values" aria-label="趋势明细">${points.map((task,i) => `<span title="${escapeHTML(fmtDate(task.finished_at))} ${escapeHTML(task.name)}">${String(i+1).padStart(2,'0')} <b>${task.box_count} 框</b></span>`).join('')}</div>`;
+}
+
 function renderAnalysis() {
   if (!state.health) return;
   const mode = $('#analysis-mode').value;
   const tasks = state.tasks.filter(task => task.mode === mode);
   const results = tasks.flatMap(task => task.results).filter(result => result.status === 'completed');
   const boxes = results.flatMap(result => result.boxes);
-  const counts = state.health.classes.map(item => ({ ...item, count: boxes.filter(box => box.class_id === item.id).length }));
+  const scores = boxes.map(box => box.confidence).filter(Number.isFinite);
+  const mean = mode === 'inference' && scores.length ? (scores.reduce((sum,value) => sum+value,0)/scores.length).toFixed(2) : '—';
+  const counts = state.health.classes.map((item,i) => ({
+    ...item, count: boxes.filter(box => box.class_id === item.id).length, color: analysisColors[i]
+  }));
   const readouts = [
-    ['检测任务', tasks.length], ['成功处理图片', results.length],
-    [mode === 'annotation_demo' ? '人工标注框' : '检出缺陷框', boxes.length],
-    ['检出类别', counts.filter(item => item.count).length],
+    [mode === 'annotation_demo' ? '标注演示任务' : '检测任务', tasks.length, '当前统计来源'],
+    ['成功处理图片', results.length, '按任务累计'],
+    [mode === 'annotation_demo' ? '人工标注框' : '检出缺陷框', boxes.length, `${counts.filter(item => item.count).length} 个类别`],
+    ['平均置信度', mean, mode === 'annotation_demo' ? '人工标注无置信度' : '已检出框均值'],
   ];
-  $('#analysis-metrics').innerHTML = readouts.map(([label,value]) =>
-    `<div class="analysis-readout"><span>${label}</span><strong>${value}</strong></div>`).join('');
-  const max = Math.max(1, ...counts.map(item => item.count));
+  $('#analysis-metrics').innerHTML = readouts.map(([label,value,note]) =>
+    `<article class="analysis-card analysis-kpi"><span>${label}</span><div><strong>${value}</strong><small>${note}</small></div></article>`).join('');
+  const max = Math.max(1,...counts.map(item => item.count));
   $('#class-chart').innerHTML = counts.map(item =>
-    `<button type="button" class="chart-row category-drilldown" data-history-category="${item.id}" ${item.count ? '' : 'disabled'} aria-label="查看${escapeHTML(item.name)}任务，${item.count} 个框"><span>${escapeHTML(item.name)}</span><span class="chart-track"><span class="chart-fill" style="width:${item.count / max * 100}%"></span></span><span class="chart-value">${item.count}</span></button>`).join('');
+    `<button type="button" class="chart-row category-drilldown" data-history-category="${item.id}" ${item.count ? '' : 'disabled'} style="--category-color:${item.color}" aria-label="查看${escapeHTML(item.name)}任务，${item.count} 个框"><span>${escapeHTML(item.name)}</span><span class="chart-track"><span class="chart-fill" style="width:${item.count/max*100}%"></span></span><span class="chart-value">${item.count}</span></button>`).join('');
+  let start = 0;
+  const arcs = counts.filter(item => item.count).map(item => {
+    const lower = start;
+    start += item.count / boxes.length * 100;
+    return `${item.color} ${lower}% ${start}%`;
+  });
+  $('#analysis-box-total').textContent = boxes.length;
+  $('.analysis-ring').style.setProperty('--ring-fill', arcs.length ? `conic-gradient(${arcs.join(',')})` : '#23343e');
+  $('#analysis-legend').innerHTML = counts.map(item =>
+    `<li style="--category-color:${item.color}"><i aria-hidden="true"></i><span>${escapeHTML(item.name)}</span><b>${boxes.length ? (item.count/boxes.length*100).toFixed(1)+'%' : '—'}</b></li>`).join('');
   $('#analysis-empty').hidden = boxes.length > 0;
   $('#analysis-empty-message').textContent = tasks.length ? '当前来源暂无缺陷框。' : '当前来源暂无检测任务。';
   $('#analysis-start').textContent = mode === 'annotation_demo' ? '查看人工标注样例' : '使用示例图片检测';
-  $('#analysis-context').textContent = `当前来源：${sourceName(mode)}。${mode === 'annotation_demo' ? '这些是人工标注统计，不是模型评测结果。' : '这些是检测数量统计，不是准确率或召回率评测。'}`;
+  $('#analysis-context').textContent = `当前来源：${sourceName(mode)}。${mode === 'annotation_demo' ? '为人工标注统计。' : '为检测数量统计。'}`;
+  renderAnalysisTrend(tasks);
 }
 
 function renderHistory() {
